@@ -722,9 +722,24 @@ function applyProjectPlans(archive) {
       november.views['store:'+store]||={scope:'store',role:'店总',name:store,region,store,sections:[],kpis:[],title:store};
     }
   }
+  if (!archive.months['2026-12']) {
+    const regions = base.regions.map(region => ({...region, stores: [...region.stores]}));
+    const planView = (scope, role, name, region = '', store = '') => ({
+      scope, role, name, region, store, title: '12月梦想冲刺月 · ' + name, kpis: [], sections: []
+    });
+    const views = {company: planView('company', '项目负责人', base.views.company.name)};
+    for (const {name, stores} of regions) {
+      views['region:' + name] = planView('region', '大区总', name, name);
+      for (const store of stores) views['store:' + store] = planView('store', '店总', store, name, store);
+    }
+    archive.months['2026-12'] = {
+      meta: {month: '2026-12', title: '12月梦想冲刺月', cutoff: '12月实际进展待导入', week: '12月全月'},
+      regions, views, planOnly: true
+    };
+  }
   return archive;
 }
-function planAvailable() { return ['2026-10','2026-11'].includes(currentMonth); }
+function planAvailable() { return ['2026-10','2026-11','2026-12'].includes(currentMonth); }
 function modeFromUrl() {
   const requested = new URLSearchParams(location.search).get('tab');
   if (['daily','expense','admin'].includes(requested)) return requested;
@@ -851,16 +866,19 @@ function renderOctoberPlan(view) {
 function renderProject(view) {
   currentView=view; tableModels.clear(); tableSerial=0; syncPlanScope(view);
   const nov=currentMonth==='2026-11';
-  if(nov&&window.WBNovemberPlan){
-    document.title='11月感恩月 · 项目规划｜'+view.name;
-    const sections=window.WBNovemberPlan.navigation||[['plan-goals','完整目标'],['plan-strategies','四项核心策略'],['plan-delivery','进程与验收']];
+  const monthPlan = nov ? window.WBNovemberPlan : currentMonth === '2026-12' ? window.WBDecemberPlan : null;
+  if(monthPlan){
+    document.title=(nov ? '11月感恩月' : '12月梦想冲刺月')+' · 项目规划｜'+view.name;
+    const sections=monthPlan.navigation||[['plan-goals','完整目标'],['plan-strategies','四项核心策略'],['plan-delivery','进程与验收']];
     document.getElementById('nav').innerHTML=sections.map(([id,title],i)=>`<a href="#${id}"><span class="nav-no">0${i+1}</span><span>${esc(title)}</span></a>`).join('');
-    document.getElementById('report').innerHTML=window.WBNovemberPlan.render(view);
+    document.getElementById('report').innerHTML=monthPlan.render(view);
     ['toolbar','scope-panel','report'].forEach(id=>document.getElementById(id).hidden=false);
     document.getElementById('status').hidden=true;document.getElementById('word-download').hidden=true;
     document.getElementById('copy-report').disabled=false;document.getElementById('print-report').disabled=false;
-    document.querySelector('.scope-note').textContent='总目标与四项策略全司共用；在日常推动中按大区、门店查看任务、更新实际结果并完成验收。';
-    highlight();window.WBOperations?.ensurePlanningTargets?.();return;
+    document.querySelector('.scope-note').textContent=nov ? '总目标与四项策略全司共用；在日常推动中按大区、门店查看任务、更新实际结果并完成验收。' : '覆盖率按上海全司整体达成，各店结合11月实际和12月机会制定目标。';
+    highlight();
+    if(nov) window.WBOperations?.ensurePlanningTargets?.();
+    return;
   }
   document.title=(nov?NOVEMBER_PLAN.title:'10月在售业主面见计划')+'｜'+view.name;
   const nav=nov?['背景、定位与目标支撑','对象分层与量化目标','职责与全月落地计划','运营规则与交付验收']:['10月目标与口径','10月落地安排','职责与资料说明'];
@@ -876,7 +894,7 @@ function renderPendingReview(view) {
   currentView=view; tableModels.clear(); syncPlanScope(view);
   document.title=monthLabel(currentMonth)+'面见结果复盘｜'+view.name;
   document.getElementById('nav').innerHTML='<a href="#review-pending" class="active"><span class="nav-no">01</span><span>结果待录入</span></a>';
-  document.getElementById('report').innerHTML=`<header class="hero"><div class="eyebrow">OWNER MEETING · MONTHLY REVIEW</div><h1>${monthLabel(currentMonth)}面见结果复盘</h1><p class="subtitle">${esc(view.name)} · 感恩月</p></header><section id="review-pending" class="month-empty"><h2>11月实际结果尚未录入</h2><p>目标方案与全月计划已归档。后续将按相同范围补充实际面见、去重覆盖、关系变化和周度复盘。</p><button class="btn primary" data-plan-mode="plan">查看11月项目计划</button></section>`;
+  document.getElementById('report').innerHTML=`<header class="hero"><div class="eyebrow">OWNER MEETING · MONTHLY REVIEW</div><h1>${monthLabel(currentMonth)}面见结果复盘</h1><p class="subtitle">${esc(view.name)} · ${currentMonth==='2026-12'?'梦想冲刺月':'感恩月'}</p></header><section id="review-pending" class="month-empty"><h2>${Number(currentMonth.slice(5))}月实际结果尚未录入</h2><p>目标方案与全月计划已归档。后续将按相同范围补充实际面见、去重覆盖、关系变化和周度复盘。</p><button class="btn primary" data-plan-mode="plan">查看${Number(currentMonth.slice(5))}月项目计划</button></section>`;
   ['toolbar','scope-panel','report'].forEach(id=>document.getElementById(id).hidden=false);
   document.getElementById('status').hidden=true; document.getElementById('word-download').hidden=true;
   document.getElementById('copy-report').disabled=true; document.getElementById('print-report').disabled=false;
@@ -893,6 +911,7 @@ function render(view,syncUrl=false) {
   renderModeControls();
 }
 function exportProjectText() {
+  if(currentMonth==='2026-12')return window.WBDecemberPlan.text(currentView);
   if(currentMonth==='2026-11'&&window.WBNovemberPlan?.text)return window.WBNovemberPlan.text(currentView);
   if(currentMonth==='2026-10') return exportText({...currentView,sections:currentView.sections.filter(s=>['goals','week'].includes(s.id))});
   const p=NOVEMBER_PLAN;
