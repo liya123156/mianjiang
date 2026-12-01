@@ -1004,7 +1004,7 @@ TOP重点房源
   return `<details class="block ops-panel ops-parked-records"><summary>查看已有推动记录</summary>${record.text?`<h3>现场原文</h3><p class="ops-pre">${E(record.text)}</p>`:''}${record.analysisText?`<h3>已整理内容</h3><p class="ops-pre">${E(record.analysisText)}</p>`:''}${tasks.map(t=>`<article class="ops-task"><h3>${E(t.title||t.action)}</h3><p>${E(t.store)} · ${E(t.owner||'负责人待明确')} · ${E(t.due||'时间待明确')}</p><p class="ops-pre">${E(t.action)}</p><p>执行结果：${E(t.result||'待反馈')}</p></article>`).join('')}</details>`;
  }
 
- function loginPanel(){const disabled=C.configured?'':'disabled';return `<div class="block ops-panel"><h3>成员登录</h3><p class="ops-muted">日常进展无需登录。BP补充、核账及管理使用已授权工号后4位进入，无需密码；开头的0需要保留。</p><form id="ops-login-form" class="ops-login"><label>工号后4位<input name="loginId" type="text" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" autocomplete="username" placeholder="请输入4位工号" ${disabled} required></label><button class="btn primary" type="submit" ${disabled}>登录工作台</button></form>${C.configured?'':'<p class="ops-muted">共享服务尚未连接，账号开通后即可使用工号登录。</p>'}</div>`;}
+ function loginPanel(){const disabled=C.configured?'':'disabled';return `<div class="block ops-panel"><h3>成员登录</h3><p class="ops-muted">日常进展无需登录。BP补充、核账及管理使用已授权工号后4位进入，无需密码；开头的0需要保留。</p><form id="ops-login-form" class="ops-login"><label>工号后4位<input name="loginId" type="text" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" autocomplete="username" placeholder="请输入4位工号" ${disabled} required></label><button class="btn primary" type="submit" ${disabled}>登录工作台</button><p data-login-status class="ops-muted" role="status" hidden></p></form>${C.configured?'':'<p class="ops-muted">共享服务尚未连接，账号开通后即可使用工号登录。</p>'}</div>`;}
  const archiveType=file=>/\.pdf$/i.test(file.original_name||'')?'PDF':'Word';
  const archiveSize=bytes=>{const n=Number(bytes||0);return n>=1024*1024?(n/1024/1024).toFixed(n>=10*1024*1024?0:1)+' MB':Math.max(1,Math.round(n/1024))+' KB';};
  const archiveTime=value=>value?new Date(value).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'时间待同步';
@@ -1267,7 +1267,7 @@ TOP重点房源
  }catch(error){notify(error.message);if(['commit-import','commit-customer-import'].includes(action))b.disabled=false;}}
  async function handleSubmit(e){const form=e.target;if(!form.id.startsWith('ops-'))return;e.preventDefault();if(form.id==='ops-expense-form'&&form.dataset.saving==='true')return;if(form.id==='ops-expense-form')form.dataset.saving='true';const values=formData(form),button=form.querySelector('button[type="submit"],button:not([type])');if(button)button.disabled=true;try{
   if(form.id==='ops-send-config-form'){await saveSendConfig(values);render(currentView);notify('24个范围群名配置已保存；空白项保留待配置');return;}
-  if(form.id==='ops-login-form'){await C.login(values.loginId);form.reset();document.getElementById('ops-dialog')?.close();await refresh();return;}
+  if(form.id==='ops-login-form'){const status=form.querySelector('[data-login-status]');status.hidden=false;status.textContent='正在验证工号…';try{await C.login(values.loginId);}catch(error){status.textContent=error.message||'登录失败，请重试';return;}form.reset();document.getElementById('ops-dialog')?.close();await refresh();return;}
   if(form.id==='ops-archive-form'){
     if(!C.project)throw Error('仅项目负责人可上传历史复盘文件');
     if(!isHistoryArchiveMonth(currentMonth)||values.month!==currentMonth)throw Error('请先切换到需要归档的3月至9月月份');
