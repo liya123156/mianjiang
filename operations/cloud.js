@@ -6,16 +6,16 @@
  let session=null,member=null;const sessionKey='mianjiang.code-session.'+url;
  try{session=JSON.parse(sessionStorage.getItem(sessionKey)||'null');if(session?.expires_at<Date.now()/1000)session=null;}catch{}
  function remember(){try{session?sessionStorage.setItem(sessionKey,JSON.stringify(session)):sessionStorage.removeItem(sessionKey);}catch{}}
- async function request(name,body){
+ async function request(name,body,signal){
   if(!configured)throw Error('共享服务尚未连接');
-  const response=await fetch(url+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:config.anonKey,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const response=await fetch(url+'/rest/v1/rpc/'+name,{method:'POST',signal,headers:{apikey:config.anonKey,'Content-Type':'application/json'},body:JSON.stringify(body)});
   const content=await response.text();let data;try{data=content?JSON.parse(content):null;}catch{data={message:'共享服务暂时不可用，请稍后刷新'};}
   if(!response.ok){if(data?.code==='PGRST202')throw Error('数据库连接有效，工号免密码接口待完成安装');throw Error(data?.message||'连接失败：'+response.status);}
   if(data?.error)throw Error(data.error);return data;
  }
  function validateCode(code){const id=String(code??'').trim();if(!/^[0-9]{4}$/.test(id))throw Error('请输入工号后4位，开头的0也需要保留');return id;}
  async function api(action,args={}){if(!session?.token)throw Error('请先输入已授权工号后4位');return request('wb_code_api',{p_token:session.token,p_action:action,p_args:args});}
- async function login(code){const data=await request('wb_code_login',{p_code:validateCode(code)});session={token:data.token,expires_at:data.expires_at};member=data.member;remember();return member;}
+ async function login(code){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);let data;try{data=await request('wb_code_login',{p_code:validateCode(code)},controller.signal);}catch(error){if(controller.signal.aborted||error instanceof TypeError)throw Error('未能连接登录服务，请检查网络后重试。');throw error;}finally{clearTimeout(timer);}session={token:data.token,expires_at:data.expires_at};member=data.member;remember();return member;}
  async function membership(){if(!session)return null;try{member=await api('member');return member;}catch(e){session=null;member=null;remember();throw e;}}
  async function logout(){try{if(session)await api('logout');}finally{session=null;member=null;remember();}}
  const encodedPath=path=>String(path||'').split('/').map(encodeURIComponent).join('/');
