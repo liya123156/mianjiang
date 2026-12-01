@@ -3,34 +3,30 @@
   'use strict';
 
   const title = '12月梦想冲刺月 · 上海在售业主面见';
-  const headline = '全盘面见300套、覆盖率≥20%；门店TOP覆盖率≥50%，户型TOP覆盖率≥40%。';
   const navigation = [
-    ['dec-weeks', '本周与五周安排'],
-    ['dec-goals', '目标与制定依据'],
+    ['dec-goals', '项目总目标'],
     ['dec-strategies', '四项策略与分工'],
+    ['dec-weeks', '每周安排'],
     ['dec-gifts', '伴手礼与物料'],
   ];
 
+  const goalContext = '12月是梦想冲刺月，也是全年的收官之战。在这一年持续维护在售业主的基础上，我们优先约见离成交最近的门店TOP业主，再重点覆盖户型TOP业主，把专业服务和用心关怀带给正在作出售决定的人。';
   const serviceSteps = [
-    ['① 通过专业讲解', '用《向上向前》城市报告结合业主所在小区的近期成交、同户型在售价和真实带看反馈，讲清市场变化对这套房的影响。中旬电子版预计上线后，通过朋友圈和微信邀约不便到场的业主视频交流，回应出售、持有或置换的考虑。'],
-    ['② 通过感性维护', '月初两周开始筹备冬季、圣诞伴手礼。结合这一年与业主的相处，写下一件真正想感谢对方的事，在合适的拜访中当面送出。'],
-    ['在全年维护的基础上', '优先走近离成交最近的门店TOP业主，再重点覆盖户型TOP业主，让业主在作出售决定时愿意说出真实想法、听取专业建议。'],
-    ['进而', '了解年底前的出售意愿、可谈价格、带看和议价条件，依据面见取得的真实信息更新报盘。'],
-    ['最终', '帮助团队选准且不贵的房源，为合适的客户安排带看、推动议价，支撑12月成交。'],
+    ['① 通过专业讲解，帮业主判断接下来怎么卖', '带着《向上向前》城市报告上门，结合业主所在小区近期的成交、同户型在售价和这套房的真实带看反馈，讲清市场变化对他的影响。中旬电子版上线后，通过朋友圈和微信邀约不便到场的业主视频面见，结合他的出售、持有或置换打算，一起分析房产安排。'],
+    ['② 通过感性维护，把一年的感谢带到业主面前', '借冬季和圣诞节点准备一份与业主有关的伴手礼，在卡片上写下一件这一年想感谢他的事。拜访时也留出时间，听他说说最近的安排、顾虑，以及希望我们接下来怎样配合。'],
   ];
-  const targetColumns = ['面见对象', '11月收官', '12月全司目标', '为什么这样定'];
+  const goalOutcome = '通过这两件事，在全年维护的基础上进一步加深业主对我们的信任，进而了解他真实的出售时间、可谈价格和看房条件。面见后由维护人更新报盘，与业主约定下一次带看、反馈或议价安排，帮助团队选准且不贵的房源，最终支撑12月成交。';
+  const quantityGoal = '12月，上海全司有效面见覆盖300套在售房源，全盘覆盖率至少20%。其中，门店TOP覆盖率至少50%，户型TOP覆盖率至少40%。这三项覆盖率共同检验全盘服务了多少业主，以及最接近成交的两类房源是否得到了优先维护。';
+  const counting = '有效面见以系统录入为准。线下面见或线上视频面见均须达到30分钟，仅转发城市报告计为触达。同一房源当月按房屋ID去重，多次面见另计次数。两类TOP均计入300套，房源重叠时全盘只计1套。';
+  const basisIntro = '11月30日新增面见0套，11月29日的累计数据即为收官数据。12月以这个结果为起点，结合房源离成交的距离和各店实际可约的业主来定目标。';
+  const targetColumns = ['面见对象', '11月收官', '12月目标', '制定依据'];
   const targets = [
-    ['全盘在售', '255／1,294套，19.71%', '300套，覆盖率≥20%', '20%沿用9—12月既定要求。按11月底盘量，达到20%只需259套，较11月多4套。定300套则多覆盖45套，增长17.65%。11月22日至29日累计覆盖由187套增至255套，净增68套，与12月完成300套所需的每7天约68套接近。'],
-    ['门店TOP', '64／137套，46.72%', '覆盖率≥50%；按11月底盘量，至少69套', '门店TOP离成交最近，也是全年持续维护的重点。11月已超过原40%的覆盖目标，12月由店总优先带动，把覆盖提高到至少一半。按同盘量，比11月多见5套。'],
-    ['户型TOP', '61／187套，32.62%', '覆盖率≥40%；按11月底盘量，至少75套', '11月距既定40%目标还差7.38个百分点。按同盘量，比11月多见14套。优先邀约已有真实客户关注、业主可谈条件仍需进一步了解的房源。'],
+    ['全盘在售', '255／1,294套，19.71%', '300套，覆盖率≥20%', '20%延续9—12月的全盘覆盖要求。300套比11月多覆盖45套，增长17.65%。11月22日至29日已新增覆盖68套，与12月完成300套平均每7天约需覆盖68套的节奏接近。按12月月初规划，300套预计对应21.18%，正式覆盖率以12月在售底表为准。'],
+    ['门店TOP', '64／137套，46.72%', '覆盖率≥50%', '门店TOP离成交最近，全年也在持续维护，收官月优先把时间留给这些业主。目标比11月提高3.28个百分点。按11月底同样的盘量，至少要见69套，比11月多5套。'],
+    ['户型TOP', '61／187套，32.62%', '覆盖率≥40%', '11月距离40%还差7.38个百分点。12月重点约见已有客户关注、价格或带看条件还需当面确认的户型TOP。按11月底同样的盘量，至少要见75套，比11月多14套。'],
   ];
-  const targetNotes = [
-    '12月初步规划中，300套对应预计覆盖率21.18%，高于全盘20%的目标。项目组在月初与店总共识时，用12月在售底表确认分母和两类TOP应见套数。',
-    '11月30日新增面见0套，11月29日即为收官数据。若用11月底1,294套作同盘量比较，300套对应23.18%。',
-    '50%和40%考核上海全司整体结果。11月高于全司水平的店可定更高目标；差距较大的店结合实际确认能增加哪几套。项目组汇总各店套数，除以全司对应在售套数，核对三项覆盖率。',
-    '有效面见按系统口径录入。线下面见、线上视频面见均为30分钟及以上。仅转发报告、发布朋友圈属于触达。同一房源当月按房屋ID去重，重复面见另计次数。两类TOP均计入全盘，重叠房源在全盘只算1套。',
-  ];
-
+  const comparison = '盘量说明：若沿用11月底的1,294套，300套对应23.18%。月初规划中的21.18%按12月预计盘量测算。';
+  const storeAgreement = '三项覆盖率均按上海全司整体达成。11月已高于全司水平的门店，结合本月机会制定更高目标。差距较大的门店，由店总和BP逐套确认本月能增加覆盖哪些业主，再定一个有增长、能落实的目标。项目组汇总各店目标套数，除以全司对应在售套数，核对能否承接300套和三项覆盖率。';
   const weeklyColumns = ['日期', '责任人', '具体动作', '本周交付'];
   const weeks = [
     {
@@ -58,15 +54,10 @@
       ],
     },
     {
-      period: '12月21日—27日', through: 27, focus: '借圣诞节点把拜访落实到重点业主',
+      period: '12月21日—31日', through: 31, focus: '完成圣诞拜访，逐店核对收官结果',
       tasks: [
         ['12月22日（周二）', '大区BP、大区总、店总、经理', '共识第四周目标。店总看仍未面见、近期有带看或出价的门店TOP；经理逐套跟进户型TOP。', '本周优先名单、约见时间和需要管理者支持的事项。'],
-        ['圣诞拜访及周末复盘', '维护人、店总、经理、BP', '结合已准备的伴手礼拜访。周末回看新覆盖多少套、哪些业主明确了价格或看房安排、哪些房源可以推进议价。', '系统面见记录、已更新的报盘、下一次带看或沟通安排。'],
-      ],
-    },
-    {
-      period: '12月28日—31日', through: 31, focus: '逐店补差、核对收官与后续服务',
-      tasks: [
+        ['12月21日—27日', '维护人、店总、经理、BP', '结合已准备的伴手礼拜访。周末回看新覆盖多少套、哪些业主明确了价格或看房安排、哪些房源可以推进议价。', '系统面见记录、已更新的报盘、下一次带看或沟通安排。'],
         ['12月29日（周二）', '大区BP、大区总、店总、经理', '共识最后几天的目标。对照各店全盘、门店TOP、户型TOP差距，把可约房源落实到人和日期。', '月底补差名单、责任人和约见安排。'],
         ['12月31日收官', '项目组、各级BP、销售管理者', '用系统按房屋ID核对去重套数及对应覆盖率；复盘哪些房源已更新报盘、已约带看或议价、哪些业主需要1月继续服务。', '全司、大区、单店收官结果和待兑现的后续服务。'],
       ],
@@ -120,34 +111,58 @@
     return weeks.findIndex(week => Number(date.day) <= week.through);
   }
 
-  function weekTitle(week, index) {
-    return '第' + ['一', '二', '三', '四', '五'][index] + '周 · ' + week.period;
+  const weekLabels = ['第一周', '第二周', '第三周', '第四周'];
+
+  function selectedWeek() {
+    const value = new URLSearchParams(location.search).get('planWeek');
+    return /^[1-4]$/.test(value) ? Number(value) - 1 : Math.max(0, currentWeek());
+  }
+
+  function weekTitle(index) {
+    return weekLabels[index] + ' · ' + weeks[index].period;
+  }
+
+  function weekActions(index) {
+    const week = weeks[index];
+    return '<article id="dec-week-' + (index + 1) + '"><h3 class="block-title">' +
+      esc(weekTitle(index) + '｜' + week.focus) + '</h3>' + planTable(weeklyColumns, week.tasks) + '</article>';
+  }
+
+  function selectWeek(value) {
+    if (!/^[1-4]$/.test(value)) return;
+    const panel = document.getElementById('dec-week-actions');
+    if (!panel) return;
+    const url = new URL(location.href);
+    url.searchParams.set('planWeek', value);
+    if (/^#dec-week-[1-5]$/.test(url.hash)) url.hash = 'dec-weeks';
+    history.replaceState(null, '', url);
+    panel.innerHTML = weekActions(Number(value) - 1);
   }
 
   function render(view) {
-    const index = currentWeek();
-    const shortcuts = weeks.map((week, i) =>
-      '<a class="btn" href="#dec-week-' + (i + 1) + '">' + esc(weekTitle(week, i)) + '</a>'
-    ).join(' ');
-    const weekSections = weeks.map((week, i) =>
-      '<article id="dec-week-' + (i + 1) + '"><h3 class="block-title">' +
-      esc(weekTitle(week, i) + '｜' + week.focus) + '</h3>' + planTable(weeklyColumns, week.tasks) + '</article>'
-    ).join('');
-    const currentAction = index >= 0
-      ? '<p><a class="btn" href="#dec-week-' + (index + 1) + '">本周 · ' +
-        esc(weeks[index].period + '｜' + weeks[index].focus) + '</a></p>'
-      : '<p><a class="btn" href="#dec-weeks">查看12月五周安排</a></p>';
+    const index = selectedWeek();
     const hero = '<header class="hero plan-hero"><div class="plan-title-line"><h1>' + esc(title) +
-      '</h1></div><p class="plan-theme">' + esc(headline) + '</p>' + currentAction +
-      '<div class="meta-row"><span>' + esc(scopeNote(view)) + '</span></div></header>';
-    const calendar = planSection(navigation[0][0], '01', navigation[0][1],
-      '周二共识周目标，每日公示进展，每周分享业主正反馈。', '<div class="plan-role-buttons">' + shortcuts + '</div>' + weekSections);
-    const goals = planSection(navigation[1][0], '02', navigation[1][1],
-      '优先面见离成交最近的业主，支撑房源供应链加工和年底成交。',
-      planTable(['总目标', '服务与经营结果'], serviceSteps) + '<h3 class="block-title">月度量化目标</h3>' +
-      planTable(targetColumns, targets) + targetNotes.map(note => '<p class="plan-note">' + esc(note) + '</p>').join(''));
-    const actions = planSection(navigation[2][0], '03', navigation[2][1],
-      '月初和每周定目标，资源按时到店，面见后推动下一步服务。', planTable(strategyColumns, strategies));
+      '</h1></div><div class="meta-row"><span>' + esc(scopeNote(view)) + '</span></div></header>';
+    const steps = serviceSteps.map(([label, detail]) =>
+      '<div><h4>' + esc(label) + '</h4><p>' + esc(detail) + '</p></div>'
+    ).join('');
+    const goals = planSection('dec-goals', '01', navigation[0][1], '',
+      '<div class="plan-prose"><h3 class="plan-subtitle">定性目标</h3><p>' + esc(goalContext) + '</p>' +
+      steps + '<p class="plan-main-goal">' + esc(goalOutcome) + '</p></div>' +
+      '<h3 class="plan-subtitle">定量目标</h3><div class="plan-prose"><p>' + esc(quantityGoal) +
+      '</p></div><p class="plan-note">' + esc(counting) + '</p>' +
+      '<h3 class="plan-subtitle">定量目标制定依据</h3><p>' + esc(basisIntro) + '</p>' +
+      planTable(targetColumns, targets) + '<p class="plan-note">' + esc(comparison) + '</p>' +
+      '<h4 class="block-title">各店如何承接全司目标</h4><p>' + esc(storeAgreement) + '</p>');
+    const actions = planSection('dec-strategies', '02', navigation[1][1],
+      '围绕专业讲解和感性维护，项目组提供目标和资源支持，大区与门店管理者逐套推进。', planTable(strategyColumns, strategies));
+    const options = weeks.map((_, i) => '<option value="' + (i + 1) + '"' +
+      (i === index ? ' selected' : '') + '>' + esc(weekTitle(i)) + '</option>').join('');
+    const calendar = planSection('dec-weeks', '03', navigation[2][1],
+      '每周二共识周目标，每日公示进展，每周分享业主正反馈。',
+      '<div class="plan-role-buttons"><label for="dec-week-filter">选择周次</label>' +
+      '<select class="btn" id="dec-week-filter" aria-controls="dec-week-actions">' + options + '</select></div>' +
+      '<div id="dec-week-actions" aria-live="polite">' + weekActions(index) + '</div>');
     const sourceLinks = sources.map(([label, url]) =>
       '<li><a target="_blank" rel="noopener noreferrer" href="' + esc(url) + '">' + esc(label) + '</a></li>'
     ).join('');
@@ -155,7 +170,7 @@
       '<h3 class="block-title">本月DIY推荐</h3>' + planTable(giftColumns, gifts) +
       '<h3 class="block-title">其他冬季伴手礼选项</h3>' + planTable(['备选款', '适用场景', '单份预算'], otherGifts) +
       '<h3 class="block-title">样式与材料参考</h3><ul>' + sourceLinks + '</ul>');
-    return hero + calendar + goals + actions + materials;
+    return hero + goals + actions + calendar + materials;
   }
 
   function rowText(columns, row) {
@@ -163,16 +178,17 @@
   }
 
   function text(view) {
-    const parts = [title, headline, scopeNote(view), '', navigation[0][1]];
-    weeks.forEach((week, i) => {
-      parts.push(weekTitle(week, i) + '｜' + week.focus, ...week.tasks.map(row => rowText(weeklyColumns, row)), '');
-    });
-    parts.push(navigation[1][1], ...serviceSteps.map(row => row.join('：')), ...targets.map(row => rowText(targetColumns, row)), ...targetNotes,
-      '', navigation[2][1], ...strategies.map(row => rowText(strategyColumns, row)),
+    const index = selectedWeek();
+    const week = weeks[index];
+    const parts = [title, scopeNote(view), '', navigation[0][1], '定性目标', goalContext,
+      ...serviceSteps.flat(), goalOutcome, '', '定量目标', quantityGoal, counting, '',
+      '定量目标制定依据', basisIntro, ...targets.map(row => rowText(targetColumns, row)), comparison,
+      '各店如何承接全司目标', storeAgreement, '', navigation[1][1], ...strategies.map(row => rowText(strategyColumns, row)),
+      '', navigation[2][1], weekTitle(index) + '｜' + week.focus, ...week.tasks.map(row => rowText(weeklyColumns, row)),
       '', navigation[3][1], giftBudget, '本月DIY推荐', ...gifts.map(row => rowText(giftColumns, row)),
-      '其他冬季伴手礼选项', ...otherGifts.map(row => row.join('｜')), '样式与材料参考', ...sources.map(row => row.join('｜')));
+      '其他冬季伴手礼选项', ...otherGifts.map(row => row.join('｜')), '样式与材料参考', ...sources.map(row => row.join('｜'))];
     return parts.join('\n');
   }
 
-  window.WBDecemberPlan = { navigation, render, text };
+  window.WBDecemberPlan = { navigation, render, text, selectWeek };
 })();
