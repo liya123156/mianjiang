@@ -12,9 +12,45 @@
   if(file.type.startsWith('image/')){const u=URL.createObjectURL(file);previews.set(zone,u);const img=document.createElement('img');img.src=u;img.alt='待保存付款截图预览';zone.append(img);}
   const button=document.createElement('button');button.type='button';button.className='btn';button.textContent='移除此截图／文件';button.dataset.proofRemove='true';zone.append(button);
  }
+ let engine;
+ function loadEngine(){
+  if(!engine)engine=new Promise((resolve,reject)=>{
+   const script=document.createElement('script');
+   script.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+   script.onload=()=>resolve(root.Tesseract);script.onerror=()=>{engine=null;reject(Error());};
+   document.head.append(script);
+  });return engine;
+ }
+ async function suggestPrice(form,file){
+  if(form.id!=='ops-expense-form'||!file.type.startsWith('image/'))return;
+  const zone=form.querySelector('[data-proof-preview]'),status=document.createElement('span');
+  zone.append(status);status.textContent='正在识别截图中的单价…';
+  let worker;
+  try{
+   const api=await loadEngine();if(!status.isConnected)return;
+   worker=await api.createWorker('chi_sim+eng');
+   if(!status.isConnected)return;
+   const result=await worker.recognize(file);
+   if(!status.isConnected)return;
+   const lines=result.data.text.split(/\r?\n/).map(x=>x.replace(/\s/g,''));
+   const prices=new Set();
+   for(const line of lines){
+    const m=line.match(/(?:实际单价|单价|每份|每件)[：:¥￥]*([0-9]+(?:\.[0-9]{1,2})?)(?![0-9.])/);
+    if(m&&Number(m[1])>0)prices.add(Number(m[1]).toFixed(2));
+   }
+   if(!prices.size){status.textContent='未识别到明确单价，请按采购明细填写。';return;}
+   status.textContent='核对后选用单价：';
+   for(const price of prices){
+    const button=document.createElement('button');button.type='button';button.className='btn';button.textContent='使用 ¥'+price;
+    button.onclick=()=>{form.elements.price.value=price;form.elements.price.dispatchEvent(new Event('input',{bubbles:true}));status.textContent='已填入单价 ¥'+price;};
+    status.append(button);
+   }
+  }catch{status.textContent='截图识别暂不可用，可手填单价。';}
+  finally{if(worker)await worker.terminate();}
+ }
  function choose(form,file){
   if(!allowed.has(file.type)||!file.size||file.size>2*1024*1024){root.WBProofs.onError?.('凭证支持PNG、JPG、WEBP或PDF，每份不超过2MB');return false;}
-  pending.set(form,file);if(form.elements.existingProof)form.elements.existingProof.value='';render(form);return true;
+  pending.set(form,file);if(form.elements.existingProof)form.elements.existingProof.value='';render(form);void suggestPrice(form,file);return true;
  }
  function field(label,existing=''){
   const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
