@@ -46,7 +46,8 @@ assert.equal(result.ledger.actual,25901);assert.equal(result.ledger.manager,4500
 assert.equal(row('经理甲').role,'经理');assert.equal(row('经理甲').advance,3000);assert.equal(row('经理甲').assessed,1000);assert.equal(row('经理甲').amount,2000);
 assert.equal(row('经理丁').advance,17994);assert.equal(row('经理丁').assessed,3000);assert.equal(row('经理丁').amount,14994);
 assert.equal(U.financePersonRows().reduce((n,r)=>n+r.amount,0),18701);
-assert.match(result.html,/付款人：经理甲（经理）/);assert.match(result.html,/负责经理：经理甲（按店组名册匹配）/);
+assert.match(result.html,/<table class="ops-expense-table">/);assert.equal((result.html.match(/data-ops="edit-expense"/g)||[]).length,9,'all nine purchases are separate editable table rows');
+assert.match(result.html,/<td>经理甲<small>经理<\/small>/,'payer identity stays visible in its own table cell');assert.match(result.html,/负责经理：经理甲（按店组名册匹配）/);
 let text=U.ledgerText();assert.match(text,/经理甲（经理）：应返还20\.00元（垫付30\.00，承担10\.00）/);
 assert.match(text,/经理丁（经理）：应返还149\.94元（垫付179\.94，承担30\.00）/);assert.match(text,/垫付人甲（维护人）/);
 assert.equal(calls.length,0,'calculation and render do not persist inferred identities or initiate payments');

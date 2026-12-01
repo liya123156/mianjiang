@@ -5,7 +5,7 @@ const modulePath=process.env.PGLITE_MODULE||new URL('../../plan-sql-test/node_mo
 const {PGlite}=await import(modulePath);
 const db=new PGlite();let passed=0;
 const read=name=>fs.readFileSync(new URL(name,import.meta.url),'utf8');
-const base=read('database-setup.sql'),upgrade=read('database-upgrade.sql'),migration=read('database-manual-expenses.sql');
+const base=read('database-setup.sql'),upgrade=read('database-upgrade.sql'),migration=read('database-manual-expenses.sql'),priceDraftMigration=read('database-expense-price-drafts.sql');
 function fn(sql,name){const start=sql.indexOf('CREATE OR REPLACE FUNCTION public.'+name+'(');assert.ok(start>=0,name);const end=sql.indexOf('$$;',sql.indexOf('AS $$',start));return sql.slice(start,end+3);}
 function ok(value,label){assert.ok(value,label);passed++;console.log('PASS',label);}
 async function fail(call,pattern,label){await assert.rejects(call,pattern);passed++;console.log('PASS',label);}
@@ -36,7 +36,46 @@ await db.exec(migration);
 const before=(await db.query('SELECT payload,updated_at::text FROM wb_items WHERE key=$1',[legacy.key])).rows[0];
 await db.exec(migration);
 ok(JSON.stringify((await db.query('SELECT payload,updated_at::text FROM wb_items WHERE key=$1',[legacy.key])).rows[0])===JSON.stringify(before),'migration and rerun preserve historical records');
+// Exercise the narrow patch against the newer installed RPC, including its
+// WeChat configuration branch, rather than replacing it with an older copy.
+await db.exec(read('database-wechat-config-save.sql'));
+const originalDefinition=(await db.query("SELECT pg_get_functiondef('public.wb_save_item(text,text,text,text,text,jsonb,timestamptz)'::regprocedure) def")).rows[0].def;
+const originalValidation=priceDraftMigration.match(/\$original\$([\s\S]*?)\$original\$/)[1],updatedValidation=priceDraftMigration.match(/\$updated\$([\s\S]*?)\$updated\$/)[1];
+await db.exec(priceDraftMigration);
+const patchedDefinition=(await db.query("SELECT pg_get_functiondef('public.wb_save_item(text,text,text,text,text,jsonb,timestamptz)'::regprocedure) def")).rows[0].def;
+ok(patchedDefinition===originalDefinition.replace(originalValidation,updatedValidation)&&patchedDefinition.includes('wechat-send-config-v1'),'draft migration changes only the three price-validation lines and retains installed WeChat logic');
+await db.exec(priceDraftMigration);
+ok((await db.query("SELECT pg_get_functiondef('public.wb_save_item(text,text,text,text,text,jsonb,timestamptz)'::regprocedure) def")).rows[0].def===patchedDefinition,'draft migration is idempotent');
+ok(JSON.stringify((await db.query('SELECT payload,updated_at::text FROM wb_items WHERE key=$1',[legacy.key])).rows[0])===JSON.stringify(before),'draft migration and rerun preserve existing payloads and versions');
 await actor('store');
+let draftId=newId(),draftPayload=payload(draftId,{pricePending:true,quantity:2,payerNote:'BP先垫付，待核单价',note:'先补付款截图',proofPath:'2026-11/一区/甲店/proof.png',amountCents:999999});delete draftPayload.priceCents;
+let draft=await save(draftId,draftPayload);
+ok(draft.payload.pricePending===true&&!('priceCents' in draft.payload)&&!('amountCents' in draft.payload)&&draft.payload.quantity===2,'explicit missing-price draft stores no fabricated unit price or total');
+ok(draft.payload.payerNote==='BP先垫付，待核单价'&&draft.payload.note==='先补付款截图'&&draft.payload.proofPath==='2026-11/一区/甲店/proof.png','unpriced draft can save remarks and a scoped proof before pricing');
+let nullDraftId=newId();const nullDraft=await save(nullDraftId,payload(nullDraftId,{pricePending:true,priceCents:null,amountCents:0}));
+ok(nullDraft.payload.pricePending===true&&!('priceCents' in nullDraft.payload)&&!('amountCents' in nullDraft.payload),'explicit JSON-null price draft removes both price and total fields');
+for(const [change,pattern,label] of [
+ [{priceCents:null},/单价/,'ordinary null price is not a draft'],
+ [{priceCents:null,pricePending:false},/单价/,'false pending flag cannot save a missing price'],
+ [{priceCents:null,pricePending:'true'},/单价/,'string pending flag cannot save a missing price'],
+ [{priceCents:0,pricePending:true},/单价/,'pending flag cannot bypass zero-price rejection'],
+ [{priceCents:-1,pricePending:true},/单价/,'pending flag cannot bypass negative-price rejection'],
+ [{priceCents:1.1,pricePending:true},/单价/,'pending flag cannot bypass fractional-cent rejection'],
+ [{priceCents:'1800',pricePending:true},/单价/,'pending flag cannot bypass numeric-type validation'],
+ [{priceCents:9007199254740991,quantity:2,pricePending:true},/总额/,'priced pending flag cannot bypass safe-total validation'],
+ [{priceCents:null,pricePending:true,quantity:0},/数量/,'drafts retain quantity validation'],
+ [{priceCents:null,pricePending:true,bpVerified:false},/核实/,'drafts retain manual-verification validation'],
+ [{priceCents:null,pricePending:true,giftDate:'2026-10-01'},/月份/,'drafts retain gift-month validation'],
+ [{priceCents:null,pricePending:true,proofPath:'2026-11/二区/乙店/proof.png'},/凭证/,'drafts retain proof-scope validation']
+]){const next=newId();await fail(()=>save(next,payload(next,change)),pattern,label);}
+let noPriceId=newId(),noPrice=payload(noPriceId);delete noPrice.priceCents;
+await fail(()=>save(noPriceId,noPrice),/单价/,'omitted price without explicit pending flag remains invalid');
+draft=await save(draftId,{...draft.payload,priceCents:2700,amountCents:5400},{expected:draft.updated_at});
+ok(draft.payload.priceCents===2700&&draft.payload.amountCents===5400&&!('pricePending' in draft.payload),'adding a valid price completes the draft and removes its stale pending flag');
+const cleared={...draft.payload};delete cleared.priceCents;
+await fail(()=>save(draftId,cleared,{expected:draft.updated_at}),/单价/,'clearing a priced record requires an explicit pending flag');
+draft=await save(draftId,{...cleared,priceCents:null,pricePending:true},{expected:draft.updated_at});
+ok(draft.payload.pricePending===true&&!('priceCents' in draft.payload)&&!('amountCents' in draft.payload)&&draft.payload.note==='先补付款截图','explicitly clearing a priced record returns it to an unpriced draft without losing remarks');
 const id=newId();let saved=await save(id,payload(id,{quantity:3,payer:'',advisor:'',manager:'',proofPath:''}));
 ok(saved.payload.houseId===''&&saved.payload.quantity===3&&saved.payload.priceCents===1800,'verified manual gift without housing or names/proof saved for later completion');
 let defaultId=newId(),defaultPayload=payload(defaultId);delete defaultPayload.quantity;
@@ -79,6 +118,7 @@ await actor('multi');let multiId=newId();ok((await save(multiId,payload(multiId)
 await actor('unknown');let unknownId=newId();await fail(()=>save(unknownId,payload(unknownId)),/编辑权限/,'unapproved identity cannot write');
 await actor('store','anon');await fail(()=>save(newId(),{}),/permission denied/,'anonymous direct RPC remains denied');
 await db.exec('RESET ROLE');await db.exec("INSERT INTO wb_periods VALUES ('2026-11','甲店',true)");await actor('store');let lockedId=newId();await fail(()=>save(lockedId,payload(lockedId)),/已锁定/,'closed period rejects new manual expense');
+let lockedDraftId=newId();await fail(()=>save(lockedDraftId,payload(lockedDraftId,{priceCents:null,pricePending:true})),/已锁定/,'closed period also rejects unpriced drafts');
 await fail(()=>save(id,saved.payload,{expected:saved.updated_at}),/已锁定/,'closed period rejects existing expense edits');
 await db.exec('RESET ROLE');await db.exec("UPDATE wb_periods SET locked=false");await actor('store');
 ok((await save('@@cash:fixture',{recordType:'cash',amount:1800})).payload.amount===1800,'cash entry remains outside gift validation');

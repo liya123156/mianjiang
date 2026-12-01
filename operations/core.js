@@ -231,6 +231,10 @@
     const unit=typeof e.priceCents==='boolean'?NaN:Number(e.priceCents),quantity=expenseQuantity(e),total=unit*quantity;
     return Number.isSafeInteger(unit)&&unit>0&&Number.isSafeInteger(total)&&total>0?total:NaN;
   }
+  function expenseReimbursement(e={}){
+    if(!Number.isSafeInteger(expenseAmount(e)))return NaN;
+    return Math.min(Number(e.priceCents),3000)*expenseQuantity(e);
+  }
   const expenseAddressPart=value=>text(value).normalize('NFKC').replace(/[\s\u00a0]/g,'').toLowerCase();
   const expenseAddress=e=>expenseAddressPart(e.project)&&expenseAddressPart(e.room)?expenseAddressPart(e.project)+'|'+expenseAddressPart(e.room):'';
   function sameExpenseScope(a,b){return (!a.month||!b.month||a.month===b.month)&&(!a.region||!b.region||a.region===b.region)&&(!a.store||!b.store||canonicalStore(a.store)===canonicalStore(b.store));}
@@ -338,7 +342,7 @@
     }
     return {received,refunded,companyReceived,balances:[...balances].filter(([,amount])=>amount!==0).map(([name,amount])=>({name,amount}))};
   }
-  root.WBModel={text,number,flag,pct,unique,canonicalStore,storeCatalog,groupBenchmarkMinimum,compareText,compareRegion,compareStore,compareGroup,sortRegions,orderProgress,active,inScope,metrics,accompanimentDefinitions,accompanimentNote,accompanimentMetrics,meetingCountValue,meetingCountLabel,table,withRateRanks,rateRankSymbol,rateRankLabel,snapshot,delta,validateImport,validateCustomerImport,split,ledger,expenseId,expenseQuantity,expenseAmount,expensePersonName,expenseManagerKey,expensePeople,findExpenseDuplicates,expenseCandidates,expenseRecords,cashSettlement,uuid};
+  root.WBModel={text,number,flag,pct,unique,canonicalStore,storeCatalog,groupBenchmarkMinimum,compareText,compareRegion,compareStore,compareGroup,sortRegions,orderProgress,active,inScope,metrics,accompanimentDefinitions,accompanimentNote,accompanimentMetrics,meetingCountValue,meetingCountLabel,table,withRateRanks,rateRankSymbol,rateRankLabel,snapshot,delta,validateImport,validateCustomerImport,split,ledger,expenseId,expenseQuantity,expenseAmount,expenseReimbursement,expensePersonName,expenseManagerKey,expensePeople,findExpenseDuplicates,expenseCandidates,expenseRecords,cashSettlement,uuid};
   if(typeof module==='object')module.exports=root.WBModel;
 })(typeof window==='object'?window:globalThis);
 
