@@ -36,17 +36,16 @@
 @media(max-width:560px){.ops-expense-toolbar{align-items:stretch;flex-direction:column}.ops-expense-toolbar>.btn{width:100%}.ops-expense-form,.ops-expense-details .ops-form{grid-template-columns:1fr}.ops-expense-form .wide{grid-column:1/-1}.ops-expense-total output{font-size:19px}}
 @media print{.ops-expense-toolbar>.btn{display:none}}
 .ops-expense-table-wrap{overflow:auto;margin-top:16px;border:1px solid #e9d9f2;border-radius:10px;max-height:640px}
-.ops-expense-formula{padding:12px 16px;border-radius:9px;background:#f1e3fa;color:#72418a;font-size:13px}
-.ops-expense-table{width:100%;min-width:1750px;border-collapse:separate;border-spacing:0;font-size:12px;table-layout:auto}
-.ops-expense-table th,.ops-expense-table td{padding:13px 12px;border-right:1px solid #f0e6f5;border-bottom:1px solid #eee2f4;white-space:nowrap;text-align:left;vertical-align:middle}
+.ops-expense-formula{margin:0 0 12px;color:#8b7696;font-size:12px}
+.ops-expense-table{width:100%;min-width:1260px;border-collapse:separate;border-spacing:0;font-size:12px;table-layout:auto}
+.ops-expense-table th,.ops-expense-table td{padding:10px 11px;border-right:1px solid #f0e6f5;border-bottom:1px solid #eee2f4;white-space:nowrap;text-align:left;vertical-align:middle}
 .ops-expense-table th{position:sticky;top:0;background:#f1e3fa;color:#72418a;font-weight:600;z-index:1}
 .ops-expense-table tbody tr:nth-child(even) td{background:#fdf9ff}.ops-expense-table tbody tr:hover td{background:#faf0ff}
 .ops-expense-table td small{display:block;color:#937e9e;font-size:11px;white-space:normal;max-width:190px;margin-bottom:7px}
 .ops-expense-table .ops-money{font-variant-numeric:tabular-nums;text-align:right}.ops-expense-table .ops-expense-reimb{color:#7d24b6;font-weight:700;background:#faf2ff}
 .ops-expense-table .ops-expense-pending,.ops-expense-table small.ops-expense-pending{color:#bd6b24}.ops-expense-table tfoot td{background:#f5eafa;font-weight:600}
 .ops-expense-table .btn{padding:6px 10px;font-size:11px}.ops-expense-table tr.ops-expense-voided td{color:#aaa;background:#f6f4f7}
-.ops-expense-people-summary{margin-top:18px;color:#805094;font-size:13px}.ops-expense-people-summary>summary{cursor:pointer}.ops-expense-people-summary .ops-expense-table{min-width:650px}
-.ops-expense-summary{min-width:1650px}.ops-expenses>.ops-actions{gap:7px;flex-wrap:wrap}.ops-expenses>.ops-actions .btn{font-size:12px;padding:8px 12px}.ops-expense-table-wrap:focus-visible{outline:2px solid #bd76df;outline-offset:2px}
+.ops-expense-summary{min-width:900px}.ops-expenses>.ops-actions{gap:7px;flex-wrap:wrap}.ops-expenses>.ops-actions .btn{font-size:12px;padding:8px 12px}.ops-expense-table-wrap:focus-visible{outline:2px solid #bd76df;outline-offset:2px}
 @media print{.ops-expense-table-wrap{overflow:visible;max-height:none}.ops-expense-table{min-width:0;font-size:8px}.ops-expense-table th,.ops-expense-table td{padding:5px;white-space:normal}.ops-expense-table .btn,.ops-expenses>.ops-actions{display:none}.ops-expense-table th{position:static}}
 
 /* Monthly review: one continuous report from company to region and store. */
@@ -77,3 +76,8 @@
 
 /* Company / region / store recipient configuration. */
 .send-config-panel>details{margin:14px 0;padding:12px 14px;border:1px solid #e5d7ef;border-radius:10px;background:#fff}.send-config-panel>details>summary{font-weight:600;color:#8550aa;cursor:pointer}.send-config-table{width:100%;min-width:720px;margin:14px 0;table-layout:fixed}.send-config-table th:first-child{width:70px}.send-config-table th:nth-child(2){width:220px}.send-config-table th:last-child{width:85px}.send-config-table th,.send-config-table td{text-align:left;padding:10px 12px}.send-config-table input{display:block;width:100%;min-width:220px;border:1px solid #ddcce9;border-radius:7px;padding:10px 12px;background:#fff;font:inherit;color:#4c365e}.send-config-table input:focus{outline:2px solid #b785d5;outline-offset:1px}.send-config-panel form>.btn{margin-top:8px}
+
+/* Expense workspace: two primary tables, with administration in one entry. */
+.ops-expense-title{display:flex;align-items:baseline;justify-content:space-between;gap:15px;margin:15px 0 24px}.ops-expense-title h1{font-size:27px;margin:0}.ops-expense-title span{font-size:12px;color:var(--muted)}.ops-expense-page .ops-section{margin-top:25px}.ops-expense-page .section-head{margin-bottom:12px;padding-bottom:10px}.ops-expense-page .section-head h2{font-size:18px}.ops-expense-page .ops-panel{padding:16px}.ops-expense-page .ops-expense-toolbar{margin:0 0 8px}.ops-expense-page .ops-expense-toolbar .ops-actions{margin:0}.ops-expense-page .ops-expense-table-wrap{margin-top:0}.ops-expense-summary-note{margin:8px 0 0}.ops-expense-note{max-width:220px;white-space:normal!important}.ops-expense-tools{margin:24px 0 0;border-top:1px solid var(--line);padding:16px 0;color:var(--muted)}.ops-expense-tools>summary{cursor:pointer;font-size:13px}.ops-expense-tools>.ops-section{margin-top:18px}.ops-expense-tools>.ops-actions{margin-top:16px}.ops-expense-tools .section-head h2{font-size:15px}@media(max-width:650px){.ops-expense-title{display:block}.ops-expense-title h1{font-size:23px;margin-bottom:7px}.ops-expense-page .ops-expense-toolbar{align-items:flex-start}.ops-expense-page .ops-expense-toolbar>.btn{width:auto}.ops-expense-page .ops-panel{padding:12px}}@media print{.ops-expense-tools{display:none}.ops-expense-title{margin-top:0}}
+
+.scope-live:empty,.scope-note:empty{display:none}

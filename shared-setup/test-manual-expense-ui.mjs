@@ -51,8 +51,13 @@ check(saved?.[2]===newId&&saved[5].houseId===''&&saved[5].source==='manual'&&sav
 check(saved[5].quantity===3&&saved[5].priceCents===1850&&saved[5].amountCents===5550,'unit price and quantity produce precise total cents');
 check(!saved[5].payer&&!saved[5].proofPath&&notifications.at(-1).includes('待补资料'),'quick draft permits missing names and proof with clear completion reminder');
 d.items=[row(newId,saved[5])];html=ui.finance(x.currentView);
-check(/<td>3<\/td><td[^>]*>¥18.50<\/td><td[^>]*>¥55.50<\/td>/.test(html)&&/BP手动补录/.test(html)&&/已核价3份（1条）/.test(x.WBOperations.ledgerText()),'saved manual quantity, unit price and total appear in table row and reconciliation copy');
+check(/<td>3<\/td><td[^>]*>¥18.50<\/td><td[^>]*>¥55.50<\/td>/.test(html)&&state.finance.expenses[0].source==='manual'&&/已核价3份（1条）/.test(x.WBOperations.ledgerText()),'saved manual quantity, unit price and capped total stay visible while actual totals and provenance remain in the ledger');
 check(state.finance.ledger.actual===5550&&state.finance.ledger.missing>0,'saved draft is counted in provisional ledger and blocks final settlement');
+check(!html.includes('class="kpis"')&&!html.includes('ops-expense-people-summary')&&!html.includes('ops-ledger-grid'),'default store page removes duplicate KPI, people-total and allocation-card displays');
+const toolsTag=html.match(/<details[^>]*id="expense-tools"[^>]*>/)?.[0]||'';
+check(toolsTag&&!/\sopen(?:[\s=>])/.test(toolsTag)&&html.indexOf('id="expense-summary"')<html.indexOf('id="expense-tools"')&&html.includes('id="ops-ledger-head"')&&html.includes('id="ops-cash-form"'),'necessary ledger settings and cash actions remain under one initially closed management section after the two main tables');
+check(!/<table class="ops-expense-table ops-expense-summary">[\s\S]*?<tfoot>/.test(html),'single-store summary does not repeat its one row as another total');
+await click({ops:'ledger-detail'});check(dialog.innerHTML.includes('收付款核账明细')&&dialog.innerHTML.includes('实际费用55.50元')&&saves.length===1,'full actual cost and settlement detail remain available on demand without an extra save');
 
 reset();d.housing=[property('H1'),property('OTHER','乙店')];ui.finance(x.currentView);ui.openExpense();
 const options=ui.expensePropertyOptions();check(options.length===1&&options[0].houseId==='H1','lookup includes non-gift base property and excludes other stores');
@@ -138,7 +143,7 @@ check(saved[5].pricePending===true&&!('priceCents' in saved[5])&&!('amountCents'
 check(saved[5].proofName==='先保存付款截图.png'&&saved[5].payer==='BP甲'&&saved[5].payerNote==='统一采购，代伙伴付款'&&saved[5].note==='单价等待采购清单核对','receipt, actual payer, payer note and other note save before price is known');
 d.items=[row(pendingId,pendingBody)];html=ui.finance(x.currentView);
 check(state.finance.expenses.length===1&&state.finance.ledger.actual===0&&state.finance.ledger.lines.length===0&&state.finance.ledger.missing>0,'unpriced gift remains visible and blocks settlement without entering priced totals');
-check(html.includes('3份礼物')&&html.includes('统一采购，代伙伴付款')&&html.includes('单价等待采购清单核对')&&html.includes('查看截图'),'pending row keeps quantity, saved receipt access and both notes in the table');
+check(html.includes('3份待核价')&&html.includes('统一采购，代伙伴付款')&&html.includes('单价等待采购清单核对')&&/data-ops="proof"/.test(html),'pending row keeps quantity, saved receipt access and both notes in the table');
 ui.openExpense(state.finance.expenses[0]);
 check(state.selectedExpense.proofName==='先保存付款截图.png'&&dialog.innerHTML.includes('统一采购，代伙伴付款'),'reopening a pending row restores the saved receipt and payer note');
 await submit(form({price:'18.50'}));saved=saves.at(-1);
@@ -178,8 +183,12 @@ check(byStore('甲店').head.storeHead==='甲店店总'&&byStore('乙店').head.
 check(byStore('甲店').ledger.actual===3600&&byStore('甲店').ledger.advisor===600&&byStore('甲店').ledger.manager===1000&&byStore('甲店').ledger.company===2000,'first store applies its own quantities and 3/5-yuan shares');
 check(byStore('乙店').ledger.actual===4500&&byStore('乙店').ledger.advisor===600&&byStore('乙店').ledger.manager===700&&byStore('乙店').ledger.extraStore===500&&byStore('乙店').ledger.company===2700,'second store keeps its 1/2-yuan shares and three-way excess allocation');
 const summary=ui.expenseSummaryPanel(state.finance.stores);
-check(/<tfoot>[\s\S]*¥91.00[\s\S]*¥76.00[\s\S]*¥15.00/.test(summary),'company sums actual purchases, capped reimbursement and excess only after separate store calculations');
+check(state.finance.stores.reduce((n,f)=>n+f.ledger.actual,0)===9100&&/<tfoot>[\s\S]*¥76.00[\s\S]*¥12.00[\s\S]*¥17.00[\s\S]*¥5.00[\s\S]*¥0.00[\s\S]*¥57.00/.test(summary),'company summary combines capped totals and role shares after separate store calculations while actual purchase totals remain intact');
+check(summary.includes('<th>店总承担</th>')&&!summary.includes('<th>店总池耗用</th>')&&!summary.includes('<th>店总超额承担</th>'),'compact summary combines store pool consumption and excess exactly once in store-head share');
 const aggregateBefore=JSON.stringify(d);ui.finance(x.currentView);check(JSON.stringify(d)===aggregateBefore,'aggregate rendering and per-store allocation never rewrite saved records');
+const pooledRules=d.items.find(i=>i.kind==='rules'&&i.store==='乙店'),pooledHead=d.items.find(i=>i.kind==='expense'&&i.store==='乙店'&&i.key.endsWith('|@@head'));
+pooledRules.payload.storeContribution=6000;pooledHead.payload.openingStore=1000;html=ui.finance(x.currentView);
+check(byStore('乙店').ledger.storeConsumed===2700&&byStore('乙店').ledger.extraStore===500&&byStore('乙店').ledger.closingStore===4300&&/<b>乙店<\/b><\/td><td>1<\/td><td[^>]*>¥30.00<\/td><td[^>]*>¥6.00<\/td><td[^>]*>¥7.00<\/td><td[^>]*>¥32.00<\/td>/.test(html),'store-head share combines pool consumption and excess without adding the injection again or losing the carried pool balance');
 
 html=installAggregate({role:'region',region:'一区'});
 check(state.finance.stores.map(f=>f.scope.store).join(',')==='甲店,乙店'&&!html.includes('丙店楼盘'),'region account sees only its two authorized stores even in company view');
@@ -199,7 +208,7 @@ const frozenSummary={...M.ledger([frozenLine],frozenB.rules,frozenB.head),head:s
 d.periods=[{month:'2026-11',region:'一区',store:'乙店',locked:true,summary:structuredClone(frozenSummary)}];const closedBefore=JSON.stringify(d.periods);html=ui.finance(x.currentView);
 check(byStore('乙店').locked&&byStore('乙店').ledger.actual===2000&&byStore('乙店').expenses[0].priceCents===2000&&byStore('甲店').ledger.actual===openA.actual,'mixed aggregate preserves the closed store snapshot and keeps other stores live');
 check(JSON.stringify(d.periods)===closedBefore&&JSON.stringify(byStore('乙店').ledger)===JSON.stringify(frozenSummary),'closed summary, rules and snapshot lines remain byte-for-byte unchanged');
-check(/data-expense="B1"[^>]*disabled/.test(html)&&/data-expense="A1"[^>]*>补充／编辑/.test(html),'only locked-store edit controls are disabled in a mixed aggregate');
+check(/data-expense="B1"[^>]*disabled/.test(html)&&/data-expense="A1"[^>]*>编辑/.test(html),'only locked-store edit controls are disabled in a mixed aggregate');
 await click({ops:'edit-expense',expense:'B1',store:'乙店',region:'一区'});
 check(saves.length===0&&notifications.at(-1).includes('已锁定'),'invoking a locked aggregate row still fails the write-context guard');
 
