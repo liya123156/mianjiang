@@ -896,7 +896,25 @@ async function metHouseImage(preview=false){
   const attachments=view.scope==='store'?['#附1️⃣店组、个人名下房源及面见占比&本月TOP房未面见明细（重点邀约）','#附2️⃣面见质量（已面见房源面见反馈）','#附3️⃣全司面见标杆（店面、店组、个人）'].join('\n'):'';
   return [`${view.scope==='company'?'各位梦想合伙人':'各位战友'}，大家好☀️`,`🍁 11月感恩月｜${view.name}面见进展\n${cutoff}`,`🎯 本月目标与进展\n${ownerProgress}`,...(owner?[`🏅 标杆${view.scope==='region'?'门店与店组':view.scope==='store'?'店组':'门店'}\n${lines('best')}`,`⚠️ 重点提醒${view.scope==='region'?'门店与店组':view.scope==='store'?'店组':'门店｜门店TOP面见率偏低'}\n${lines('low')}`,`🔎 面见质量\n${novemberQualityMessage(qualityData(view))}`,...(['company','region'].includes(view.scope)?[accompanimentMessage(m)]:[]),attachments]:[]),novemberAnnouncementClosing].filter(Boolean).join('\n\n');
  }
- function makeMessage(view,progress,m,goal,cutoff,risks,praises){if(currentMonth==='2026-11')return novemberMessage(view,progress,m,goal,cutoff,praises);const name=view.name,month=Number(currentMonth.slice(5)),gap=goal==null?'待确认':Math.max(0,goal-m.met),detailLevel=view.scope==='region'?'store':view.scope==='store'?'group':'region',detailRows=progress.rows.filter(r=>r._level===detailLevel);const groupText=detailRows.map(r=>{const label=detailLevel==='store'?r.store:detailLevel==='group'?r.group:r.region;return `${label}：全盘${r.met}套（${r.met_rate}）｜门店TOP ${r.store_top_met}套（${r.store_top_rate}）｜户型TOP ${r.unit_top_met}套（${r.unit_top_rate}）`;}).join('\n');const scene=sceneRaw(view),analysis=sceneAnalysis(view);
+ function decemberCompanyMessage(m,goal,cutoff){
+  const date=String(cutoff).match(/2026(?:-|年)(\d{1,2})(?:-|月)(\d{1,2})/);
+  const dateLabel=date?'截至'+Number(date[1])+'月'+Number(date[2])+'日，':'';
+  const stores=decemberAllocation()?.stores||[];
+  const topTotal=key=>stores.length&&stores.every(row=>Number.isInteger(row[key]))?stores.reduce((sum,row)=>sum+row[key],0)+'套':'待确认';
+  return [
+   '各位梦想合伙人，大家上午好☀️',
+   '💜 11月感恩月，我们共面见了255位在售业主，累计389次，其中92位业主，我们见了不止一次👍持续面见，让业主更了解我们、更熟悉我们，也让我们更清楚业主的出售计划和真实想法，能结合市场变化和客户反馈，给业主更有针对性的出售建议',
+   `🎯 12月是梦想冲刺月\n1️⃣全盘面见目标｜${goal==null?'待确认':goal+'套'}，目标覆盖率${m.target_rate||'待确认'}\n2️⃣门店TOP面见目标｜覆盖率至少50%，各店目标合计${topTotal('storeTopTarget')}\n3️⃣户型TOP面见目标｜覆盖率至少40%，各店目标合计${topTotal('unitTopTarget')}`,
+   `📊 ${dateLabel}上海全司面见进展`,
+   `全盘在售｜已面见${m.met}套，累计${meetingValue(m)}次\n门店TOP｜已面见${m.store_top_met}套，覆盖率${m.store_top_rate}\n户型TOP｜已面见${m.unit_top_met}套，覆盖率${m.unit_top_rate}`,
+   '🤝 本月优先面见离成交最近的重点房源业主，按分工一起推进\n1️⃣ 店总亲自邀约、面见门店TOP业主\n2️⃣ 店经理亲自邀约、面见户型TOP业主\n3️⃣ 伙伴负责全盘业主的邀约和维护',
+   '👇 各店本月进度如下\n🎄 去见业主时，记得带好《向上向前》城市报告和一份用心准备的冬日伴手礼，用专业讲清业主关心的市场变化，也用这次拜访延续一年来积累的信任。',
+   '梦想冲刺月，走出去多面见｜用深度服务帮助业主更快决策，实现资产变现💪'
+  ].join('\n\n');
+ }
+ function makeMessage(view,progress,m,goal,cutoff,risks,praises){
+  if(currentMonth==='2026-12'&&view.scope==='company')return decemberCompanyMessage(m,goal,cutoff);
+  if(currentMonth==='2026-11')return novemberMessage(view,progress,m,goal,cutoff,praises);const name=view.name,month=Number(currentMonth.slice(5)),gap=goal==null?'待确认':Math.max(0,goal-m.met),detailLevel=view.scope==='region'?'store':view.scope==='store'?'group':'region',detailRows=progress.rows.filter(r=>r._level===detailLevel);const groupText=detailRows.map(r=>{const label=detailLevel==='store'?r.store:detailLevel==='group'?r.group:r.region;return `${label}：全盘${r.met}套（${r.met_rate}）｜门店TOP ${r.store_top_met}套（${r.store_top_rate}）｜户型TOP ${r.unit_top_met}套（${r.unit_top_rate}）`;}).join('\n');const scene=sceneRaw(view),analysis=sceneAnalysis(view);
   const qt=qualityData(view);const publicRisks=risks.filter(t=>!String(t).includes('结合实际')).slice(0,5);const topText=`
 
 TOP重点房源
