@@ -896,6 +896,7 @@ async function metHouseImage(preview=false){
   const attachments=view.scope==='store'?['#附1️⃣店组、个人名下房源及面见占比&本月TOP房未面见明细（重点邀约）','#附2️⃣面见质量（已面见房源面见反馈）','#附3️⃣全司面见标杆（店面、店组、个人）'].join('\n'):'';
   return [`${view.scope==='company'?'各位梦想合伙人':'各位战友'}，大家好☀️`,`🍁 11月感恩月｜${view.name}面见进展\n${cutoff}`,`🎯 本月目标与进展\n${ownerProgress}`,...(owner?[`🏅 标杆${view.scope==='region'?'门店与店组':view.scope==='store'?'店组':'门店'}\n${lines('best')}`,`⚠️ 重点提醒${view.scope==='region'?'门店与店组':view.scope==='store'?'店组':'门店｜门店TOP面见率偏低'}\n${lines('low')}`,`🔎 面见质量\n${novemberQualityMessage(qualityData(view))}`,...(['company','region'].includes(view.scope)?[accompanimentMessage(m)]:[]),attachments]:[]),novemberAnnouncementClosing].filter(Boolean).join('\n\n');
  }
+ const decemberClosing='梦想冲刺月，走出去多面见｜用深度服务帮助业主更快决策，实现资产变现💪';
  function decemberCompanyMessage(m,goal,cutoff){
   const date=String(cutoff).match(/2026(?:-|年)(\d{1,2})(?:-|月)(\d{1,2})/);
   const dateLabel=date?'截至'+Number(date[1])+'月'+Number(date[2])+'日，':'';
@@ -909,7 +910,7 @@ async function metHouseImage(preview=false){
    `全盘在售｜已面见${m.met}套，累计${meetingValue(m)}次\n门店TOP｜已面见${m.store_top_met}套，覆盖率${m.store_top_rate}\n户型TOP｜已面见${m.unit_top_met}套，覆盖率${m.unit_top_rate}`,
    '🤝 本月优先面见离成交最近的重点房源业主，按分工一起推进\n1️⃣ 店总亲自邀约、面见门店TOP业主\n2️⃣ 店经理亲自邀约、面见户型TOP业主\n3️⃣ 伙伴负责全盘业主的邀约和维护',
    '👇 各店本月进度如下\n🎄 去见业主时，记得带好《向上向前》城市报告和一份用心准备的冬日伴手礼，用专业讲清业主关心的市场变化，也用这次拜访延续一年来积累的信任。',
-   '梦想冲刺月，走出去多面见｜用深度服务帮助业主更快决策，实现资产变现💪'
+   decemberClosing
   ].join('\n\n');
  }
  function decemberScopeQuality(view,met){
@@ -956,10 +957,11 @@ async function metHouseImage(preview=false){
    `全盘在售｜${m.met}套，${meetingValue(m)}次，覆盖率${m.met_rate}`,
    `门店TOP｜${m.store_top_met}套，${m.store_top_met_count}次，覆盖率${m.store_top_rate}`,
    `户型TOP｜${m.unit_top_met}套，${m.unit_top_met_count}次，覆盖率${m.unit_top_rate}`];
-  const parts=[view.name+'的梦想合伙人，大家上午好☀️',targets.join('\n'),amounts.join('\n'),
+  const parts=['各位战友，大家上午好☀️',targets.join('\n'),amounts.join('\n'),
    (isStore?'📍 各组进展':'📍 各店进展')+'\n'+decemberChildProgress(view,progress.rows),
    '🔎 面见质量\n'+decemberScopeQuality(view,m.met)];
   if(isStore)parts.push('📌 面见时如送出《向上向前》城市报告或冬日伴手礼，请及时在系统中录入实际送出情况');
+  parts.push('12月'+decemberClosing);
   return parts.join('\n\n');
  }
  function makeMessage(view,progress,m,goal,cutoff,risks,praises){
