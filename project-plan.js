@@ -877,7 +877,7 @@ function renderProject(view) {
     document.getElementById('copy-report').disabled=false;document.getElementById('print-report').disabled=false;
     document.querySelector('.scope-note').textContent=nov ? '总目标与四项策略全司共用；在日常推动中按大区、门店查看任务、更新实际结果并完成验收。' : '覆盖率按上海全司整体达成，各店结合11月实际和12月机会制定目标。';
     highlight();
-    if(nov) window.WBOperations?.ensurePlanningTargets?.();
+    window.WBOperations?.ensurePlanningTargets?.();
     return;
   }
   document.title=(nov?NOVEMBER_PLAN.title:'10月在售业主面见计划')+'｜'+view.name;

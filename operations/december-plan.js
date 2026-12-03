@@ -21,11 +21,11 @@
   const basisIntro = '11月30日新增面见0套，11月29日的累计数据即为收官数据。12月以这个结果为起点，结合房源离成交的距离和各店实际可约的业主来定目标。';
   const targetColumns = ['面见对象', '11月收官', '12月目标', '制定依据'];
   const targets = [
-    ['全盘在售', '255／1,294套，19.71%', '300套，覆盖率≥20%', '20%延续9—12月的全盘覆盖要求。300套比11月多覆盖45套，增长17.65%。11月22日至29日已新增覆盖68套，与12月完成300套平均每7天约需覆盖68套的节奏接近。按12月月初规划，300套预计对应21.18%，正式覆盖率以12月在售底表为准。'],
-    ['门店TOP', '64／137套，46.72%', '覆盖率≥50%', '门店TOP离成交最近，全年也在持续维护，收官月优先把时间留给这些业主。目标比11月提高3.28个百分点。按11月底同样的盘量，至少要见69套，比11月多5套。'],
-    ['户型TOP', '61／187套，32.62%', '覆盖率≥40%', '11月距离40%还差7.38个百分点。12月重点约见已有客户关注、价格或带看条件还需当面确认的户型TOP。按11月底同样的盘量，至少要见75套，比11月多14套。'],
+    ['全盘在售', '255／1,294套，19.71%', '300套，目标面见率23.27%（全盘至少20%）', '20%延续9—12月的全盘覆盖要求。300套比11月多覆盖45套，增长17.65%。11月22日至29日已新增覆盖68套，与12月完成300套平均每7天约需覆盖68套的节奏接近。'],
+    ['门店TOP', '64／137套，46.72%', '覆盖率≥50%，至少69套', '门店TOP离成交最近，全年也在持续维护，收官月优先把时间留给这些业主。目标比11月提高3.28个百分点。12月2日在售137套，覆盖一半至少要见69套，比11月多5套。'],
+    ['户型TOP', '61／187套，32.62%', '覆盖率≥40%，至少75套', '11月距离40%还差7.38个百分点。12月重点约见已有客户关注、价格或带看条件还需当面确认的户型TOP。12月2日在售187套，覆盖四成至少要见75套，比11月多14套。'],
   ];
-  const comparison = '盘量说明：若沿用11月底的1,294套，300套对应23.18%。月初规划中的21.18%按12月预计盘量测算。';
+  const comparison = '12月2日底表确认全盘在售1,289套，300套对应的正式目标面见率为23.27%。月初初稿中的21.18%为盘量确认前的估算。';
   const storeAgreement = '三项覆盖率均按上海全司整体达成。11月已高于全司水平的门店，结合本月机会制定更高目标。差距较大的门店，由店总和BP逐套确认本月能增加覆盖哪些业主，再定一个有增长、能落实的目标。项目组汇总各店目标套数，除以全司对应在售套数，核对能否承接300套和三项覆盖率。';
   const weeklyColumns = ['日期', '责任人', '具体动作', '本周交付'];
   const weeks = [
@@ -94,12 +94,99 @@
 
   function scopeNote(view) {
     if (view && view.scope === 'store') {
-      return view.name + '：店总与项目组共识本店月目标，经理每周拆到店组、维护人和具体房源。下列覆盖目标为上海全司目标。';
+      return view.name + '：店总与项目组共识本店月目标，经理每周拆到店组、维护人和具体房源。';
     }
     if (view && view.scope === 'region') {
-      return view.name + '：大区BP和大区总、店总每周二共识周目标，逐店核对差距和支持需求。下列覆盖目标为上海全司目标。';
+      return view.name + '：大区BP和大区总、店总每周二共识周目标，逐店核对差距和支持需求。';
     }
     return '全司统筹，各店依据11月实际和本月房源机会分层定标。';
+  }
+
+  const allocationTitle = '12月目标拆解';
+  const allocationFields = ['stock', 'target', 'storeTopStock', 'storeTopTarget', 'unitTopStock', 'unitTopTarget'];
+  const allocationColumns = ['全盘在售（套）', '目标套数', '目标面见率', '门店TOP目标／在售 · 面见率', '户型TOP目标／在售 · 面见率'];
+
+  function totalOf(rows) {
+    return Object.fromEntries(allocationFields.map(field => [
+      field, rows.every(row => Number.isFinite(row[field]))
+        ? rows.reduce((sum, row) => sum + row[field], 0) : null
+    ]));
+  }
+
+  function targetRate(target, stock) {
+    return Number.isFinite(target) && stock > 0 ? (target * 100 / stock).toFixed(2) + '%' : '—';
+  }
+
+  function allocationCells(row) {
+    const count = value => Number.isFinite(value) ? String(value) : '—';
+    const top = (target, stock) => count(target) + '／' + count(stock) + ' · ' + targetRate(target, stock);
+    return [count(row.stock), count(row.target), targetRate(row.target, row.stock),
+      top(row.storeTopTarget, row.storeTopStock), top(row.unitTopTarget, row.unitTopStock)];
+  }
+
+  function allocation(view) {
+    const source = window.WBOperations?.decemberTargetRows?.() || [];
+    const store = view?.scope === 'store' ? view.store || view.name : '';
+    const region = view?.scope === 'region' ? view.region || view.name : '';
+    const rows = source.filter(row => (!region || region === row.region) && (!store || store === row.store));
+    if (!rows.length) return { note: source.length ? '当前范围没有纳入12月拆解的在售业主门店。' : '正在读取12月门店月度目标。', tables: [] };
+
+    const groups = new Map();
+    for (const row of rows) {
+      if (!groups.has(row.region)) groups.set(row.region, []);
+      groups.get(row.region).push(row);
+    }
+    const tables = [];
+    if (!store) {
+      const totals = Array.from(groups, ([name, stores]) => [name, ...allocationCells(totalOf(stores))]);
+      if (!region) totals.unshift(['上海全司', ...allocationCells(totalOf(rows))]);
+      tables.push({ title: region ? region + '合计' : '全司与大区目标', columns: ['范围', ...allocationColumns], rows: totals });
+    }
+    tables.push({
+      title: store ? store + '目标' : (region || '全司') + '单店目标（' + rows.length + '家）',
+      columns: ['大区', '门店', ...allocationColumns],
+      rows: rows.map(row => [row.region, row.store, ...allocationCells(row)]),
+      collapsed: !region && !store
+    });
+    const metadata = window.WBDecemberTargets;
+    const note = '本表与「日常推动」共用12月门店目标。';
+    const principles = [...(metadata?.principles || [])];
+    if (source.length && metadata?.stores?.length) {
+      const initial = totalOf(metadata.stores);
+      principles.push('门店TOP按全司50%的底线至少要见' + Math.ceil(initial.storeTopStock * 0.50) +
+        '套。按单店逐一拆解后，月初合计' + initial.storeTopTarget + '套，对应' + targetRate(initial.storeTopTarget, initial.storeTopStock) +
+        '。户型TOP合计' + initial.unitTopTarget + '套，对应' + targetRate(initial.unitTopTarget, initial.unitTopStock) + '。');
+    }
+    return { note, tables, rows, principles, scopeName: store || region || '全司' };
+  }
+
+  function allocationDownload(rows, scopeName) {
+    const headers = ['大区', '门店', '目标', '目标面见率', '在售套数', '门店TOP目标', '门店TOP在售', '门店TOP目标面见率', '户型TOP目标', '户型TOP在售', '户型TOP目标面见率'];
+    const lines = [headers, ...rows.map(row => [row.region, row.store, row.target, targetRate(row.target, row.stock), row.stock,
+      row.storeTopTarget, row.storeTopStock, targetRate(row.storeTopTarget, row.storeTopStock),
+      row.unitTopTarget, row.unitTopStock, targetRate(row.unitTopTarget, row.unitTopStock)])];
+    const csv = lines.map(cells => cells.map(value => '"' + String(value ?? '').replace(/"/g, '""') + '"').join(',')).join('\r\n');
+    const href = 'data:text/csv;charset=utf-8,' + encodeURIComponent('\uFEFF' + csv);
+    return '<a class="btn" download="' + esc('2026年12月_' + scopeName + '_门店面见目标.csv') +
+      '" href="' + esc(href) + '">下载门店目标文件（CSV） · ' + esc(scopeName) + '</a>';
+  }
+
+  function allocationHtml(view) {
+    const { note, tables, rows, scopeName, principles = [] } = allocation(view);
+    return '<div id="dec-target-breakdown"><h3 class="plan-subtitle">' + allocationTitle + '</h3><p class="plan-note">' + esc(note) + '</p>' +
+      (principles.length ? '<ul>' + principles.map(item => '<li>' + esc(item) + '</li>').join('') + '</ul>' : '') +
+      (rows?.length ? allocationDownload(rows, scopeName) : '') +
+      tables.map(table => {
+        const body = planTable(table.columns, table.rows);
+        return table.collapsed
+          ? '<details class="np-support"><summary>查看' + esc(table.title) + '</summary><div class="np-support-body">' + body + '</div></details>'
+          : '<h4 class="block-title">' + esc(table.title) + '</h4>' + body;
+      }).join('') + '</div>';
+  }
+
+  function allocationText(view) {
+    const { note, tables, principles = [] } = allocation(view);
+    return [allocationTitle, note, ...principles, ...tables.flatMap(table => [table.title, ...table.rows.map(row => rowText(table.columns, row))])];
   }
 
   function currentWeek() {
@@ -153,7 +240,7 @@
       '</p></div><p class="plan-note">' + esc(counting) + '</p>' +
       '<h3 class="plan-subtitle">定量目标制定依据</h3><p>' + esc(basisIntro) + '</p>' +
       planTable(targetColumns, targets) + '<p class="plan-note">' + esc(comparison) + '</p>' +
-      '<h4 class="block-title">各店如何承接全司目标</h4><p>' + esc(storeAgreement) + '</p>');
+      '<h4 class="block-title">各店如何承接全司目标</h4><p>' + esc(storeAgreement) + '</p>' + allocationHtml(view));
     const actions = planSection('dec-strategies', '02', navigation[1][1],
       '围绕专业讲解和感性维护，项目组提供目标和资源支持，大区与门店管理者逐套推进。', planTable(strategyColumns, strategies));
     const options = weeks.map((_, i) => '<option value="' + (i + 1) + '"' +
@@ -183,7 +270,7 @@
     const parts = [title, scopeNote(view), '', navigation[0][1], '定性目标', goalContext,
       ...serviceSteps.flat(), goalOutcome, '', '定量目标', quantityGoal, counting, '',
       '定量目标制定依据', basisIntro, ...targets.map(row => rowText(targetColumns, row)), comparison,
-      '各店如何承接全司目标', storeAgreement, '', navigation[1][1], ...strategies.map(row => rowText(strategyColumns, row)),
+      '各店如何承接全司目标', storeAgreement, '', ...allocationText(view), '', navigation[1][1], ...strategies.map(row => rowText(strategyColumns, row)),
       '', navigation[2][1], weekTitle(index) + '｜' + week.focus, ...week.tasks.map(row => rowText(weeklyColumns, row)),
       '', navigation[3][1], giftBudget, '本月DIY推荐', ...gifts.map(row => rowText(giftColumns, row)),
       '其他冬季伴手礼选项', ...otherGifts.map(row => row.join('｜')), '样式与材料参考', ...sources.map(row => row.join('｜'))];

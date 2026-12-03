@@ -115,14 +115,23 @@
     scope={...scope,store:scope.store?canonicalStore(scope.store):''};
     const includeAllLevels=options.includeAllLevels===true;
     const customerEnabled=options.showCustomer===true&&(month==='2026-11'||options.customerImported===true||(options.customerRows||[]).length>0);
-    const catalog=(options.storeCatalog||(customerEnabled?storeCatalog:[])).map(s=>({...s,store:canonicalStore(s.store),ownerApplicable:s.ownerApplicable??catalogByStore.get(canonicalStore(s.store))?.ownerApplicable??true}));
+    const planningRows=month==='2026-12'?(options.goalBasisRows||root.WBDecemberTargets?.stores):null;
+    const catalog=(options.storeCatalog||(customerEnabled?storeCatalog:planningRows||[])).map(s=>({...s,store:canonicalStore(s.store),ownerApplicable:s.ownerApplicable??catalogByStore.get(canonicalStore(s.store))?.ownerApplicable??true}));
     const storeScope={...scope,group:''},selectedCatalog=customerInScope(catalog,storeScope),allCustomerRows=customerEnabled?(options.customerRows||[]).map(customerRow):[],customerRows=customerInScope(allCustomerRows,scope),customerImported=customerEnabled&&options.customerImported===true;
     const aggregateRows=customerInScope(allCustomerRows,storeScope).filter(r=>r.aggregateOnly);
     const normalized=rows.map(r=>({...r,'门店':canonicalStore(r['门店']),'店组':canonicalGroup(r['店组'])}));
     const scoped=inScope(normalized,scope).filter(r=>catalogByStore.get(r['门店'])?.ownerApplicable!==false), output=[];
     function add(g,c,level,name,identity){
-      const m=metrics(g,meetings),t=target(g,level,name,goals),applicable=!(customerEnabled&&identity.store!=='/'&&catalogByStore.get(identity.store)?.ownerApplicable===false);
-      const row={...identity,...m,target:t??'—',target_rate:t==null?'—':pct(t,m.stock),_level:level,_target:t,_ownerApplicable:applicable,_tone:level==='company'||level==='region'?'purple':''};
+      const m=metrics(g,meetings),applicable=!(customerEnabled&&identity.store!=='/'&&catalogByStore.get(identity.store)?.ownerApplicable===false);
+      let t=target(g,level,name,goals),targetStock=m.stock;
+      if(planningRows&&['company','region','store'].includes(level)){
+        const planned=planningRows.filter(s=>level==='company'||(level==='region'?s.region===name:s.store===name));
+        if(planned.length){
+          t=planned.every(s=>goals[s.store]!=null)?sum(planned,s=>number(goals[s.store])):null;
+          targetStock=sum(planned,s=>s.stock);
+        }
+      }
+      const row={...identity,...m,target:t??'—',target_rate:t==null?'—':pct(t,targetStock),_level:level,_target:t,_ownerApplicable:applicable,_tone:level==='company'||level==='region'?'purple':''};
       if(level==='group'||level==='advisor')row.manager=root.WBManagerDirectory?.lookup(identity)||'待补充';
       if(!applicable){for(const column of progressColumns(month).slice(4))row[column.key]='/';row._target=null;for(const key of ['met_count','store_top_met_count','unit_top_met_count']){row[key+'_confirmed']=0;row[key+'_pending']=0;}for(const definition of accompanimentDefinitions){for(const suffix of ['met','rate','share'])row[definition.prefix+'_'+suffix]='/';for(const suffix of ['confirmed','pending','met_confirmed','met_pending','stock','met_base'])row[definition.prefix+'_'+suffix]=0;}}
       if(customerEnabled){
