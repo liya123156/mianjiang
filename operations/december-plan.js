@@ -136,10 +136,23 @@
       if (!groups.has(row.region)) groups.set(row.region, []);
       groups.get(row.region).push(row);
     }
+    const metadata = window.WBDecemberTargets;
     const tables = [];
+    let note = '本表与「日常推动」共用12月门店目标。';
     if (!store) {
       const totals = Array.from(groups, ([name, stores]) => [name, ...allocationCells(totalOf(stores))]);
-      if (!region) totals.unshift(['上海全司', ...allocationCells(totalOf(rows))]);
+      if (!region) {
+        const assigned = totalOf(rows);
+        const companyTarget = window.WBOperations?.decemberCompanyTarget?.() ?? metadata?.companyTarget;
+        totals.unshift(['上海全司', ...allocationCells({ ...assigned, target: companyTarget ?? assigned.target })]);
+        if (Number.isFinite(companyTarget) && Number.isFinite(assigned.target)) {
+          note = '全司月目标' + companyTarget + '套，' + rows.length + '家门店已分配' + assigned.target +
+            '套，对应全盘覆盖率' + targetRate(assigned.target, assigned.stock) + '。';
+          const remaining = companyTarget - assigned.target;
+          if (remaining > 0) note += '剩余' + remaining + '套待分配。';
+          if (remaining < 0) note += '门店已分配目标比全司月目标多' + Math.abs(remaining) + '套。';
+        }
+      }
       tables.push({ title: region ? region + '合计' : '全司与大区目标', columns: ['范围', ...allocationColumns], rows: totals });
     }
     tables.push({
@@ -148,8 +161,6 @@
       rows: rows.map(row => [row.region, row.store, ...allocationCells(row)]),
       collapsed: !region && !store
     });
-    const metadata = window.WBDecemberTargets;
-    const note = '本表与「日常推动」共用12月门店目标。';
     const principles = [...(metadata?.principles || [])];
     if (source.length && metadata?.stores?.length) {
       const initial = totalOf(metadata.stores);

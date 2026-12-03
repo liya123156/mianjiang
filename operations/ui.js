@@ -12,7 +12,10 @@
  const canonicalStore=value=>M.canonicalStore?M.canonicalStore(value):String(value||'');
  const noOwnerStore=store=>['徐汇一店','Hmall中心店','Hmall旗舰店'].includes(canonicalStore(store));
   const hiddenCustomerStores=new Set(['徐汇一店','Hmall中心店','Hmall旗舰店'].map(canonicalStore));
-  const customerOptions=()=>({showCustomer:false,goalBasisRows:decemberAllocation()?.stores});
+  const customerOptions=()=>{
+   const allocation=decemberAllocation();
+   return {showCustomer:false,goalBasisRows:allocation?.stores,companyTarget:allocation?.companyTarget};
+  };
  const customerValue=row=>row?.customer_count==='—'?'—':typeof row?.customer_count==='number'?row.customer_count+'次':'待导入';
  const meetingValue=row=>M.meetingCountValue?M.meetingCountValue(row,'met_count'):row.met_count;
  const meetingLabel=row=>(M.meetingCountLabel?M.meetingCountLabel(row,'met_count'):'')||(meetingValue(row)+'次');
@@ -624,14 +627,23 @@ ${strategies}`;
   const allocation=goalItem('allocation-v1')?.payload;
   return allocation?.recordType==='monthly-target-allocation'&&Array.isArray(allocation.stores)&&allocation.stores.length?allocation:root.WBDecemberTargets;
  }
+ function decemberCompanyTarget(){return M.companyGoal(currentMonth,decemberAllocation()?.companyTarget);}
  function decemberTargetRows(){
   if(currentMonth!=='2026-12')return [];
   const saved=goals();
   return (decemberAllocation()?.stores||[]).map(row=>({...row,target:saved[row.store]??null}));
  }
- function decemberGoalNote(){
+ function decemberGoalNote(view){
   const source=decemberAllocation()?.sourceDate;
-  return source?'目标面见率按'+source+'在售盘量测算，实际面见率按最新导入的在售盘量计算。':'';
+  if(!source)return '';
+  const note='目标面见率按'+source+'在售盘量测算，实际面见率按最新导入的在售盘量计算。';
+  if(view?.scope!=='company')return note;
+  const company=decemberCompanyTarget(),rows=decemberTargetRows();
+  if(company==null||!rows.length||!rows.every(row=>Number.isSafeInteger(row.target)&&row.target>=0))return note;
+  const allocated=rows.reduce((n,row)=>n+row.target,0),gap=company-allocated;
+  if(!gap)return note;
+  const difference=gap>0?'待分配'+gap+'套':'已分配超过全司目标'+(-gap)+'套';
+  return '全司目标'+company+'套，已分配'+allocated+'套，'+difference+'。'+note;
  }
  function goalRatePreview(store,value,changed=false){
   const d=data(),housing=d?.housing?.length?d.housing:d?.companyProgress?.housing;
@@ -895,7 +907,7 @@ async function metHouseImage(preview=false){
   progress.title='12月目标制定';
   const note=data()?'本月实际面见进展待导入。':'正在读取本月实际进展。';
   currentView={...view,kpis:[],sections:[{id:'daily-progress',title:progress.title,blocks:[progress]}]};
-  return hero('日常面见推动 · '+view.name,currentMonth)+block('daily-progress',progress.title,renderTable(progress),note+' '+decemberGoalNote());
+  return hero('日常面见推动 · '+view.name,currentMonth)+block('daily-progress',progress.title,renderTable(progress),note+' '+decemberGoalNote(view));
  }
  function daily(view){
   const d=data(),s={region:view.region||'',store:view.scope==='store'?view.name:''};let progress,asOf,metric,goal,delta={known:false};
@@ -916,7 +928,7 @@ async function metHouseImage(preview=false){
   currentView.kpis=cards.map(([label,value,note])=>({label,value,note}));
   return hero('日常面见推动 · '+view.name,cutoff)+(live?'':`<div class="ops-notice">当前显示已发布的归档快照。共享服务连接并导入新底表后，这里才会更新为日常数据。</div>`)+kpis(cards)+`<div class="ops-date-line">${ownerApplicable?(delta.known?`较${E(delta.asOf)}快照新增面见 <b>${delta.newMet}</b> 套、礼物登记 <b>${delta.newGift}</b> 套${delta.removedMet?'；另有'+delta.removedMet+'套因范围或记录调整不在当前覆盖中，需核对':''}`:'日增量待建立连续快照；不把累计量视作昨日新增'):'本店无在售房源，不涉及业主管理指标。'}${d?.imports?.[0]?`<span>业主更新时间：${E(new Date(d.imports[0].created_at).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'}))}</span>`:''}</div>`+
 
-  block('daily-progress','面见及礼物进展',renderTable(progress),decemberGoalNote())+
+  block('daily-progress','面见及礼物进展',renderTable(progress),decemberGoalNote(view))+
   block('daily-unmet-top','本月未面见TOP房明细',(currentMonth==='2026-11'?`<div class="ops-notice"><strong>📌 重点提醒｜按组织分工推进邀约与面见</strong><p style="white-space:pre-line">${E(topRoleReminders)}</p><p>两类TOP分别展示，不能直接相加。同一房源同时属于两类TOP时，协调一次邀约与面见安排。</p></div>`:'')+unmetTopTable(view),'仅纳入本月仍在售、属于门店TOP或户型TOP且尚未面见的房源。')+
   block('daily-met-houses','当月面见房源与正反馈',ownerApplicable?metHouseTable(view):'<div class="ops-notice">本店无在售房源，业主面见指标不适用。</div>','房源明细与面见反馈合并展示，复制为一张完整图片。')+
   block('daily-message','公示话术',`<div class="block ops-panel"><textarea id="ops-message" class="ops-message" aria-label="当前范围推动话术">${E(message)}</textarea><div class="ops-actions"><button class="btn primary" data-ops="copy-message">复制话术</button></div>${currentMonth==='2026-11'?'<details class="ops-secondary"><summary>查看公示口径</summary><p class="ops-muted">公示口径：门店按本期确认的标杆与重点提醒名单展示，数据随底表更新；标杆展示全盘面见套数及面见率，重点提醒展示门店TOP面见套数。大区仅展示本区门店；店组按月度全盘面见率比较，首末保留并列，标杆月度面见至少5套。</p></details>':''}</div>`)+
@@ -1365,7 +1377,7 @@ TOP重点房源
     const imported=stores.filter(store=>storeGoals[store]!=null);
     importStatus='已导入 '+imported.length+' 家门店目标，合计'+imported.reduce((n,store)=>n+Number(storeGoals[store]),0)+'套。';
    }else importStatus=d&&d.reader===C.member?'当前显示项目规划拆分，共享目标记录待导入。':'正在读取已导入目标。';
-   importStatus='<p class="ops-notice wide" role="status">'+E(importStatus+' '+decemberGoalNote())+'</p>';
+   importStatus='<p class="ops-notice wide" role="status">'+E(importStatus+' '+decemberGoalNote({scope:'company'}))+'</p>';
   }
   return hero('数据管理','更新一个月份的当前数据，同时保留历史快照、BP动作和费用记录')+block('admin-import','导入全司基础数据',`<form id="ops-import-form" class="block ops-panel"><div class="ops-form"><label>数据所属月份<input type="month" name="month" value="${E(currentMonth)}" required></label><label>业务数据截止日<input type="date" name="asOf" value="${E(currentMonth===chinaToday().slice(0,7)?yesterday():currentMonth+'-01')}" required></label><label class="wide">底表与面见明细（可一次选择多个文件）<input type="file" name="files" multiple accept=".xlsx,.csv,.tsv,.json" required></label></div><p class="ops-muted">截止日以底表统计口径为准，文件导出时间不能代替业务截止日。月度底表覆盖更新；面见记录按事件去重，已填凭证和动作继续保留。</p><button class="btn primary" type="submit">读取并核对文件</button><div id="ops-import-preview"></div></form>`)+
 
@@ -1514,9 +1526,9 @@ TOP重点房源
    try{items=await C.loadPublicPlanningGoals('2026-12');}catch{return;}
   }
   const showing=currentMonth==='2026-12'&&currentMode==='plan';
-  const previous=showing?JSON.stringify(decemberTargetRows()):null;
+  const previous=showing?JSON.stringify([decemberCompanyTarget(),decemberTargetRows()]):null;
   decemberPublicItems=items;
-  if(showing&&previous!==JSON.stringify(decemberTargetRows()))root.WBDecemberPlan?.refreshTargets?.(currentView);
+  if(showing&&previous!==JSON.stringify([decemberCompanyTarget(),decemberTargetRows()]))root.WBDecemberPlan?.refreshTargets?.(currentView);
  }
  function ensurePlanningTargets(){
   if(!C.configured)return;
@@ -1529,7 +1541,7 @@ TOP重点房源
   if(currentMonth!=='2026-11'||state.loading||state.error||(d&&d.reader===C.member))return;
   return refresh();
  }
- root.WBOperations={isMode,emptyData,render,boot,refresh,decemberTargetRows,ensurePlanningTargets,saveMonthlyGoals,goalRatePreview,updateGoalRatePreview,ledgerText,reviewMonthlyRate,reviewOrganizationRank,reviewRegionAnalysis,reviewRankSets,reviewPracticeEdition,reviewApprovedPractice,reviewHighlightSets,reviewSingleTone,reviewGroupSets,reviewGroupAnalysisText,reviewHighlightsHtml,reviewContext,reviewSavedMeetingRecord,reviewSavedNotesText,reviewReportSections,reviewScopedReportField,reviewCloudForHighlights,financePersonRows,expensePayerLabel,updateExpensePeople,reviewText:reviewTextWithNovember,qualityText,novemberTargets,buildSendPackage,buildPublicationPackage,saveSendConfig,projectSendConfig,novemberMessage,novemberRankedSelection,metHouseData,metHouseTable,metHouseImage,copyMetHousePreview,companyBenchmarkData,companyBenchmarkPanel,companyBenchmarkImage,copyBenchmarkPreview,state};
+ root.WBOperations={isMode,emptyData,render,boot,refresh,decemberTargetRows,decemberCompanyTarget,ensurePlanningTargets,saveMonthlyGoals,goalRatePreview,updateGoalRatePreview,ledgerText,reviewMonthlyRate,reviewOrganizationRank,reviewRegionAnalysis,reviewRankSets,reviewPracticeEdition,reviewApprovedPractice,reviewHighlightSets,reviewSingleTone,reviewGroupSets,reviewGroupAnalysisText,reviewHighlightsHtml,reviewContext,reviewSavedMeetingRecord,reviewSavedNotesText,reviewReportSections,reviewScopedReportField,reviewCloudForHighlights,financePersonRows,expensePayerLabel,updateExpensePeople,reviewText:reviewTextWithNovember,qualityText,novemberTargets,buildSendPackage,buildPublicationPackage,saveSendConfig,projectSendConfig,novemberMessage,novemberRankedSelection,metHouseData,metHouseTable,metHouseImage,copyMetHousePreview,companyBenchmarkData,companyBenchmarkPanel,companyBenchmarkImage,copyBenchmarkPreview,state};
 })(window);
 
 

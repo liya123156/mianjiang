@@ -111,6 +111,10 @@
     const stores=unique(active(rows).map(r=>r['门店']));
     return stores.length&&stores.every(s=>goals[s]!=null)?sum(stores,s=>number(goals[s])):null;
   }
+  function companyGoal(month,explicit){
+    if(month!=='2026-12')return null;
+    return [explicit,root.WBDecemberTargets?.companyTarget].find(value=>Number.isSafeInteger(value)&&value>=0)??null;
+  }
   function table(rows,scope,goals,month,meetings=[],options={}){
     scope={...scope,store:scope.store?canonicalStore(scope.store):''};
     const includeAllLevels=options.includeAllLevels===true;
@@ -131,6 +135,7 @@
           targetStock=sum(planned,s=>s.stock);
         }
       }
+      if(level==='company')t=companyGoal(month,options.companyTarget)??t;
       const row={...identity,...m,target:t??'—',target_rate:t==null?'—':pct(t,targetStock),_level:level,_target:t,_ownerApplicable:applicable,_tone:level==='company'||level==='region'?'purple':''};
       if(level==='group'||level==='advisor')row.manager=root.WBManagerDirectory?.lookup(identity)||'待补充';
       if(!applicable){for(const column of progressColumns(month).slice(4))row[column.key]='/';row._target=null;for(const key of ['met_count','store_top_met_count','unit_top_met_count']){row[key+'_confirmed']=0;row[key+'_pending']=0;}for(const definition of accompanimentDefinitions){for(const suffix of ['met','rate','share'])row[definition.prefix+'_'+suffix]='/';for(const suffix of ['confirmed','pending','met_confirmed','met_pending','stock','met_base'])row[definition.prefix+'_'+suffix]=0;}}
@@ -351,7 +356,7 @@
     }
     return {received,refunded,companyReceived,balances:[...balances].filter(([,amount])=>amount!==0).map(([name,amount])=>({name,amount}))};
   }
-  root.WBModel={text,number,flag,pct,unique,canonicalStore,storeCatalog,groupBenchmarkMinimum,compareText,compareRegion,compareStore,compareGroup,sortRegions,orderProgress,active,inScope,metrics,accompanimentDefinitions,accompanimentNote,accompanimentMetrics,meetingCountValue,meetingCountLabel,table,withRateRanks,rateRankSymbol,rateRankLabel,snapshot,delta,validateImport,validateCustomerImport,split,ledger,expenseId,expenseQuantity,expenseAmount,expenseReimbursement,expensePersonName,expenseManagerKey,expensePeople,findExpenseDuplicates,expenseCandidates,expenseRecords,cashSettlement,uuid};
+  root.WBModel={text,number,flag,pct,unique,canonicalStore,storeCatalog,groupBenchmarkMinimum,compareText,compareRegion,compareStore,compareGroup,sortRegions,orderProgress,active,inScope,metrics,accompanimentDefinitions,accompanimentNote,accompanimentMetrics,meetingCountValue,meetingCountLabel,companyGoal,table,withRateRanks,rateRankSymbol,rateRankLabel,snapshot,delta,validateImport,validateCustomerImport,split,ledger,expenseId,expenseQuantity,expenseAmount,expenseReimbursement,expensePersonName,expenseManagerKey,expensePeople,findExpenseDuplicates,expenseCandidates,expenseRecords,cashSettlement,uuid};
   if(typeof module==='object')module.exports=root.WBModel;
 })(typeof window==='object'?window:globalThis);
 
