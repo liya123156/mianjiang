@@ -123,7 +123,7 @@
 <link rel="stylesheet" href="project-plan.css?v=20261030-execution-01">
 <link rel="stylesheet" href="operations/november-plan.css?v=20261105-ruby-01">
 <link rel="stylesheet" href="operations/november-schedule.css?v=20261115-remove-dispatch-01">
-<link rel="stylesheet" href="operations/styles.css?v=20261201-expense-simple-02">
+<link rel="stylesheet" href="operations/styles.css?v=20261203-nov-review">
 <link rel="stylesheet" href="operations/benchmark-board.css?v=20261117-landscape-honors-01">
 <link rel="stylesheet" href="operations/met-house-feedback.css?v=20261116-manager-board-01">
 <link rel="stylesheet" href="operations/store-reviews.css?v=20261116-rate-review-01">
@@ -201,7 +201,8 @@
 <script src="operations/met-house-feedback.js?v=20261116-manager-board-01"></script>
 <script src="operations/store-publication-image.js?v=20261116-combined-poster-01"></script>
 <script src="operations/benchmark-board.js?v=20261119-single-row-poster-01"></script>
-<script src="operations/ui.js?v=20261203-december-scope-greeting"></script>
+<script src="operations/november-monthly-review.js?v=20261203-close"></script>
+<script src="operations/ui.js?v=20261203-nov-review"></script>
 <script>
 'use strict';
 let progressImageUrl = '';
@@ -345,7 +346,7 @@ const arr = value => Array.isArray(value) ? value : [];
 const tone = value => ['warning','green','purple'].includes(value) ? value : '';
 const MONTH_CATALOG = [
   ['2026-03','历史复盘'],['2026-04','历史复盘'],['2026-05','历史复盘'],['2026-06','历史复盘'],['2026-07','历史复盘'],['2026-08','历史复盘'],['2026-09','历史复盘'],
-  ['2026-10','已发布'],['2026-11','计划已入库'],['2026-12','计划已发布']
+  ['2026-10','已发布'],['2026-11','月度复盘已发布'],['2026-12','计划已发布']
 ];
 const HISTORY_ARCHIVE_MONTHS = new Set(MONTH_CATALOG.filter(([,status]) => status === '历史复盘').map(([month]) => month));
 function isHistoryArchiveMonth(month) { return HISTORY_ARCHIVE_MONTHS.has(month); }
@@ -629,7 +630,15 @@ function updateUrl(view, preserveCandidates = false) {
   const requestedWeek = url.searchParams.get('planWeek');
   const planWeek = /^[1-4]$/.test(requestedWeek) ? requestedWeek : legacyWeek ? String(Math.min(4, Number(legacyWeek[1]))) : '';
   const planChapter = preserveCandidates && url.hash.startsWith('#dec-') ? (legacyWeek ? '#dec-weeks' : url.hash) : '';
+  const reviewChapter = preserveCandidates && /^#nov-review-[1-5]$/.test(url.hash) ? url.hash : '';
   url.search = ''; url.hash = '';
+  if (currentMonth === '2026-11' && currentMode === 'review') {
+    url.searchParams.set('month', currentMonth);
+    url.searchParams.set('tab', currentMode);
+    if (view.region) url.searchParams.set('region', view.region);
+    if (view.scope === 'store') url.searchParams.set('store', view.store || view.name);
+    if (view.scope === 'company') url.hash = reviewChapter;
+  }
   if (currentMonth === '2026-12' && ['plan','daily','admin'].includes(currentMode)) {
     url.searchParams.set('month', currentMonth);
     url.searchParams.set('tab', currentMode);

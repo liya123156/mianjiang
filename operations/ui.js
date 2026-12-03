@@ -523,7 +523,38 @@ ${strategies}`;
    <div class="review-callout"><strong>11月检核方式</strong><p>同时检核线上覆盖、全盘与双TOP面见、逐套反馈和业务变化。未完成事项必须明确具体对象、责任人和完成时间，并在下一次周度复盘中继续跟进；月末单独完成礼物费用与凭证收口。</p></div>
   </div>`;
  }
+ function novemberClosingSections(view){
+  return currentMonth==='2026-11' && view?.scope==='company' ? root.WBNovemberMonthlyReview : null;
+ }
+ function closingReviewHtml(sections){
+  const chapters=sections.map((section,index)=>{
+   let heading=section.title;
+   const body=section.blocks.map(item=>{
+    if(item.heading)heading=item.heading;
+    const paragraphs=(item.paragraphs||[]).map(line=>`<p>${E(line)}</p>`).join('');
+    const t=item.table;
+    const table=t?`<div class="review-table-scroll" tabindex="0" aria-label="${E(heading)}"><table class="review-tier-table" aria-label="${E(heading)}"><thead><tr>${t.headers.map(h=>`<th scope="col">${E(h)}</th>`).join('')}</tr></thead><tbody>${t.rows.map(row=>`<tr>${row.map(cell=>`<td>${E(cell)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'';
+    return (item.heading?`<h3>${E(item.heading)}</h3>`:'')+paragraphs+table;
+   }).join('');
+   return block(section.id,`Part ${index+1}｜${section.title}`,`<div class="nov-review-body">${body}</div>`,section.summary);
+  }).join('');
+  return hero('11月在售业主面见复盘','上海全司 · 5个大区 · 18家门店｜按11月29日累计数据收口，11月30日无新增面见。')+chapters;
+ }
+ function closingReviewText(sections){
+  const lines=['11月在售业主面见复盘','上海全司｜11月29日累计数据，11月30日无新增面见。'];
+  sections.forEach((section,index)=>{
+   lines.push('',`Part ${index+1}｜${section.title}`,section.summary);
+   for(const item of section.blocks){
+    if(item.heading)lines.push(item.heading);
+    lines.push(...(item.paragraphs||[]));
+    if(item.table)lines.push(...[item.table.headers,...item.table.rows].map(row=>row.join('｜')));
+   }
+  });
+  return lines.join('\n');
+ }
  function reviewTextWithNovember(view=currentView){
+  const sections=novemberClosingSections(view);
+  if(sections)return closingReviewText(sections);
   const text=reviewText(view),ctx=reviewContext(view),marker='六、11月份目标及核心策略\n';
   if(currentMonth>='2026-11'&&root.WBStoreReviews){const end=text.indexOf('\n\n五、');return (end>=0?text.slice(0,end):text)+'\n\n五、'+root.WBStoreReviews.text()+(root.WBCompanyWeekPlan?'\n\n六、'+root.WBCompanyWeekPlan.text():'');}
   if(currentMonth==='2026-11'){
@@ -539,6 +570,16 @@ ${strategies}`;
  function review(view){
   const d=data(),old=ARCHIVE.months[currentMonth]?.views[viewKey(view)],hasData=Boolean(d?.housing.length||d?.companyProgress?.housing?.length),regional=currentMonth>='2026-11'&&Boolean(root.WBStoreReviews),source=`<div class="ops-actions">${old?.sections.length?'<button class="btn" data-ops="archive-review">查看已归档复盘</button>':''}${hasData?'<button class="btn primary" data-ops="copy-review">复制当前复盘</button>':''}</div>`;
   const regionalHost=regional?block('review-regional','大区周／月复盘','<div id="store-review-host"></div>','按大区展开各店报告，直接填写、共享保存，并复制完整复盘图片。')+(root.WBCompanyWeekPlan?block('review-company-week-plan','全司周目标及核心策略','<div id="company-week-plan-host"></div>','承接月度目标与达成进展，自动测算周目标；项目负责人填写、调整核心策略，保存后共享查看。'):''):'';
+  const closing=novemberClosingSections(view);
+  if(closing){
+   let details='';
+   if(hasData){
+    const ctx=reviewContext(view);
+    currentView={...view,sections:[{id:'review-progress',blocks:[ctx.progress]}]};
+    details='<details class="nov-review-detail"><summary>查看系统统计与分组明细</summary>'+block('review-progress','面见进展明细',reviewProgressHtml(ctx))+block('review-gifts','伴手礼登记明细',reviewGiftHtml(ctx))+block('review-quality','面见反馈明细',reviewQualityHtml(ctx))+block('review-highlights','门店及店组明细','<div id="ops-review-highlights-content">'+reviewHighlightsHtml(ctx)+'</div>')+'</details>';
+   }
+   return closingReviewHtml(closing)+details+regionalHost;
+  }
   if(!hasData)return hero('周／月复盘 · '+view.name,'目标、数据分析与BP执行复盘在同一工作台完成')+source+regionalHost+(old?.sections||[]).map(x=>block(x.id,x.title,x.blocks.map(renderBlock).join(''))).join('');
   const ctx=reviewContext(view);currentView={...view,sections:[{id:'review-progress',blocks:[ctx.progress]}]};const month=Number(currentMonth.slice(5));
   return hero(`${month}月面见复盘 · ${view.name}`,`数据截至${d.imports[0]?.as_of||'待导入'} · 按大区查看单店周／月复盘与下一步安排`)+source+block('review-progress','本月目标达成结果',reviewProgressHtml(ctx),'全司视角直接呈现大区与门店完整结果；筛选后同步聚焦当前范围。')+block('review-gifts','面见伴手礼',reviewGiftHtml(ctx))+block('review-quality','面见质量与业务转化',reviewQualityHtml(ctx))+block('review-highlights','标杆门店与重点提醒','<div id="ops-review-highlights-content">'+reviewHighlightsHtml(ctx)+'</div>')+(regional?regionalHost:block('review-actions',`${month}月关键动作复盘`,reviewActionsHtml(ctx))+block('review-next','11月份目标及核心策略',reviewNextHtmlV2(ctx)));
@@ -1330,6 +1371,11 @@ TOP重点房源
   document.getElementById('copy-progress-image').hidden=archiveMonth||!['daily','review'].includes(currentMode);document.getElementById('copy-progress-image').disabled=archiveMonth;document.getElementById('copy-report').hidden=archiveMonth;document.getElementById('copy-report').disabled=archiveMonth||!['daily','review'].includes(currentMode);document.getElementById('print-report').disabled=false;
   let nav=archiveMonth?(currentMode==='admin'?[['admin-archive','上传复盘文件'],['admin-archive-list','已归档文件']]:[['history-files','复盘文件']]):currentMode==='daily'?[['daily-progress','面见及礼物进展'],['daily-unmet-top','本月未面见TOP房'],['daily-met-houses','当月面见与正反馈'],['daily-message','公示话术'],['daily-package','公示资料包'],['daily-benchmark','全司面见标杆榜']]:currentMode==='review'?[['review-progress','本月目标达成结果'],['review-gifts','面见伴手礼'],['review-quality','面见质量与业务转化'],['review-highlights','标杆门店与重点提醒'],['review-actions',currentMonth==='2026-11'?'上周策略复盘与本周承接':Number(currentMonth.slice(5))+'月关键动作复盘'],['review-next',currentMonth==='2026-11'?'11月第二周目标及核心策略':'11月份目标及核心策略']]:currentMode==='expense'?[['expense-records','送礼明细底表'],['expense-summary','单店费用核销汇总'],...(scope().store?[['expense-tools','核账管理']]:[])]:[['admin-import','导入基础数据'],['admin-goals','本月门店目标'],['admin-history','更新与备份']];
   if(!archiveMonth&&currentMode==='review'&&currentMonth>='2026-11'&&root.WBStoreReviews)nav=nav.filter(([id])=>!['review-actions','review-next'].includes(id)).concat([['review-regional','大区周／月复盘']],root.WBCompanyWeekPlan?[['review-company-week-plan','全司周目标及核心策略']]:[]);
+  const closing=currentMode==='review' && novemberClosingSections(view);
+  if(closing){
+   const operationalLinks=nav.filter(([id])=>id==='review-regional'||id==='review-company-week-plan');
+   nav=closing.map(section=>[section.id,section.title]).concat(operationalLinks);
+  }
   document.getElementById('nav').innerHTML=nav.map(([id,label],i)=>`<a href="#${id}"><span class="nav-no">0${i+1}</span><span>${E(label)}</span></a>`).join('');
   document.querySelector('.nav-label').textContent='CONTENTS / '+(archiveMonth?(currentMode==='admin'?'文件管理':'历史复盘'):({daily:'日常推动',review:'结果复盘',expense:'费用核销',admin:'数据管理'}[currentMode]||'项目工作台'));
   document.title=(archiveMonth?(currentMode==='admin'?'历史文件管理':'历史复盘归档'):({daily:'日常推动',review:'周／月复盘',expense:'费用核销',admin:'数据管理'}[currentMode]))+' · '+view.name+'｜面见项目工作台';

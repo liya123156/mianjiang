@@ -81,3 +81,13 @@
 .ops-expense-title{display:flex;align-items:baseline;justify-content:space-between;gap:15px;margin:15px 0 24px}.ops-expense-title h1{font-size:27px;margin:0}.ops-expense-title span{font-size:12px;color:var(--muted)}.ops-expense-page .ops-section{margin-top:25px}.ops-expense-page .section-head{margin-bottom:12px;padding-bottom:10px}.ops-expense-page .section-head h2{font-size:18px}.ops-expense-page .ops-panel{padding:16px}.ops-expense-page .ops-expense-toolbar{margin:0 0 8px}.ops-expense-page .ops-expense-toolbar .ops-actions{margin:0}.ops-expense-page .ops-expense-table-wrap{margin-top:0}.ops-expense-summary-note{margin:8px 0 0}.ops-expense-note{max-width:220px;white-space:normal!important}.ops-expense-tools{margin:24px 0 0;border-top:1px solid var(--line);padding:16px 0;color:var(--muted)}.ops-expense-tools>summary{cursor:pointer;font-size:13px}.ops-expense-tools>.ops-section{margin-top:18px}.ops-expense-tools>.ops-actions{margin-top:16px}.ops-expense-tools .section-head h2{font-size:15px}@media(max-width:650px){.ops-expense-title{display:block}.ops-expense-title h1{font-size:23px;margin-bottom:7px}.ops-expense-page .ops-expense-toolbar{align-items:flex-start}.ops-expense-page .ops-expense-toolbar>.btn{width:auto}.ops-expense-page .ops-panel{padding:12px}}@media print{.ops-expense-tools{display:none}.ops-expense-title{margin-top:0}}
 
 .scope-live:empty,.scope-note:empty{display:none}
+
+/* November closing report uses the workbench's standard review headings and tables. */
+.nov-review-body h3 { margin: 1.4em 0 .5em; color: var(--purple-dark); font-size: 1.08rem; }
+.nov-review-body p { margin: .55em 0; line-height: 1.85; }
+.nov-review-body .review-table-scroll { margin: 1em 0; border: 1px solid #e9deee; border-radius: 8px; }
+.nov-review-body .review-tier-table { min-width: 0; font-size: .88rem; }
+.nov-review-body .review-tier-table th { font-size: .85rem; }
+.nov-review-body .review-tier-table td { text-align: left; min-width: 3.1em; }
+.nov-review-detail { margin: 1.5em 0; }
+.nov-review-detail > summary { cursor: pointer; font-weight: 600; padding: .8em; }
