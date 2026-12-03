@@ -545,10 +545,13 @@ ${strategies}`;
  }
 
  function emptyData(month){const base=ARCHIVE.months[ARCHIVE.defaultMonth];return {meta:{month,cutoff:'本月日常数据待导入',week:'按实际快照查看'},regions:base.regions,views:Object.fromEntries(Object.entries(base.views).map(([k,v])=>[k,{scope:v.scope,role:v.role,name:v.name,region:v.region,store:v.store,sections:[],kpis:[],title:month+'项目工作台 · '+v.name}]))};}
- function monthlyGoalRecord(){
-  const d=data(),key=currentMonth+'|goals|@@company|monthly';
-  return d?.items?.find(x=>x.key===key)||d?.companyProgress?.items?.find(x=>x.key===key);
+ let decemberPublicItems=null,decemberRead=null;
+ function goalItem(id){
+  const d=data(),key=currentMonth+'|goals|@@company|'+id;
+  if(d)return d.items?.find(x=>x.key===key)||d.companyProgress?.items?.find(x=>x.key===key);
+  return currentMonth==='2026-12'?decemberPublicItems?.find(x=>x.key===key):null;
  }
+ function monthlyGoalRecord(){return goalItem('monthly');}
  function goals(){
   const record=monthlyGoalRecord();
   if(record)return record.payload||{};
@@ -559,9 +562,7 @@ ${strategies}`;
  }
  function decemberAllocation(){
   if(currentMonth!=='2026-12')return null;
-  const key=currentMonth+'|goals|@@company|allocation-v1',d=data();
-  const record=d?.items?.find(x=>x.key===key)||d?.companyProgress?.items?.find(x=>x.key===key);
-  const allocation=record?.payload;
+  const allocation=goalItem('allocation-v1')?.payload;
   return allocation?.recordType==='monthly-target-allocation'&&Array.isArray(allocation.stores)&&allocation.stores.length?allocation:root.WBDecemberTargets;
  }
  function decemberTargetRows(){
@@ -1358,7 +1359,7 @@ TOP重点房源
  }catch(error){notify(error.message);}finally{if(form.id==='ops-expense-form')delete form.dataset.saving;if(button&&button.isConnected)button.disabled=false;}}
  async function qualityImage(){const q=qualityData();if(!q||q.pending)throw Error('质量数据尚未就绪，请稍后再试');const sel=qualitySelection(),blobs=await F.images({rows:q.private?sel.pageRows:[],summary:q.summary,scope:currentView.name,month:currentMonth,range:q.private?`本页${sel.pageRows.length}套 · 第${sel.filter.page+1}/${sel.pages}页`:'当前组织质量概览',topicCounts:q.private?F.counts(sel.pageRows):q.summary.topics});if(blobs.length===1&&navigator.clipboard?.write&&window.ClipboardItem){try{await navigator.clipboard.write([new ClipboardItem({'image/png':blobs[0]})]);notify(q.private?'本页真实反馈图片已复制，包含完整原文':'质量概览图片已复制');return;}catch{}}const urls=blobs.map(b=>URL.createObjectURL(b));dialog(`<h2>业主面见 · 真实反馈图片</h2><p>${blobs.length>1?'原文较长，已自动分成'+blobs.length+'张，保留全部内容。':'图片已生成，可下载后分享。'}</p>${urls.map((url,i)=>`<div class="ops-actions"><a class="btn primary" href="${url}" download="${E(currentMonth+'_'+currentView.name)}_真实反馈_${sel.filter.page+1}_${i+1}.png">下载第${i+1}张</a></div><img alt="真实反馈图片${i+1}" src="${url}" style="max-width:100%">`).join('')}`);setTimeout(()=>urls.forEach(u=>URL.revokeObjectURL(u)),300000);}
  async function ledgerImage(){const text=ledgerText().split('\n'),canvas=document.createElement('canvas');canvas.width=1400;canvas.height=170+text.length*43;const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#5b3a6d';ctx.fillRect(0,0,canvas.width,90);ctx.fillStyle='#fff';ctx.font='bold 30px Microsoft YaHei, sans-serif';ctx.fillText('伴手礼费用核账 · '+currentMonth,40,58);ctx.fillStyle='#29222d';ctx.font='23px Microsoft YaHei, sans-serif';text.forEach((line,i)=>ctx.fillText(line,40,145+i*43));const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw Error('图片生成失败');if(navigator.clipboard&&window.ClipboardItem&&isSecureContext){try{await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);notify('核账图片已复制，可粘贴微信');return;}catch{}}const u=URL.createObjectURL(blob);dialog(`<h2>核账图片</h2><a class="btn primary" href="${u}" download="${E(currentMonth)}_核账.png">下载图片</a><img src="${u}" alt="当前门店核账表" style="width:100%;margin-top:15px">`);}
- async function boot(){document.addEventListener('change',event=>{if(event.target.closest('#ops-expense-form')&&event.target.name==='houseLookup')applyExpenseProperty(event.target.closest('form'));if(event.target.closest('#ops-expense-form')&&event.target.name==='managerConfirmed')updateExpensePeople(event.target.closest('form'));if(event.target.closest('#ops-customer-import-form')){state.customerPreview=null;const preview=document.getElementById('ops-customer-import-preview');if(preview)preview.innerHTML='';}if(event.target.id==='quality-sort'){const sel=qualitySelection();sel.filter.sort=event.target.value;sel.filter.page=0;updateQualityPanel();}if(event.target.closest('[data-plan-index]'))readPlanEdits();});document.addEventListener('input',event=>{if(event.target.closest('#ops-goals-form')&&event.target.name)updateGoalRatePreview(event.target);if(event.target.closest('#ops-expense-form')&&['houseLookup','houseId','project','room'].includes(event.target.name))expensePropertyInput(event.target.closest('form'),event.target.name);if(event.target.closest('#ops-expense-form')&&['price','quantity'].includes(event.target.name))updateExpenseTotal(event.target.closest('form'));if(event.target.closest('#ops-expense-form')&&['payer','group','advisor','manager'].includes(event.target.name))updateExpensePeople(event.target.closest('form'),event.target.name);if(event.target.closest('[data-plan-index]'))readPlanEdits();if(event.target.id==='ops-scene'){state.sceneDrafts[sceneKey()]=event.target.value;}if(event.target.id==='ops-scene-analysis'){state.sceneAnalyses[sceneKey()]={...WBScene.analyze(sceneRaw()),text:event.target.value};}});WBProofs.onError=message=>notify(message);WBProofs.boot();document.addEventListener('click',handleClick);document.addEventListener('submit',handleSubmit);if(C.configured&&C.hasSession){try{await C.membership();await refresh();}catch(e){state.error=e.message;if(isMode(currentMode))render(viewFromUrl());}}}
+ async function boot(){document.addEventListener('change',event=>{if(event.target.closest('#ops-expense-form')&&event.target.name==='houseLookup')applyExpenseProperty(event.target.closest('form'));if(event.target.closest('#ops-expense-form')&&event.target.name==='managerConfirmed')updateExpensePeople(event.target.closest('form'));if(event.target.closest('#ops-customer-import-form')){state.customerPreview=null;const preview=document.getElementById('ops-customer-import-preview');if(preview)preview.innerHTML='';}if(event.target.id==='quality-sort'){const sel=qualitySelection();sel.filter.sort=event.target.value;sel.filter.page=0;updateQualityPanel();}if(event.target.closest('[data-plan-index]'))readPlanEdits();});document.addEventListener('input',event=>{if(event.target.closest('#ops-goals-form')&&event.target.name)updateGoalRatePreview(event.target);if(event.target.closest('#ops-expense-form')&&['houseLookup','houseId','project','room'].includes(event.target.name))expensePropertyInput(event.target.closest('form'),event.target.name);if(event.target.closest('#ops-expense-form')&&['price','quantity'].includes(event.target.name))updateExpenseTotal(event.target.closest('form'));if(event.target.closest('#ops-expense-form')&&['payer','group','advisor','manager'].includes(event.target.name))updateExpensePeople(event.target.closest('form'),event.target.name);if(event.target.closest('[data-plan-index]'))readPlanEdits();if(event.target.id==='ops-scene'){state.sceneDrafts[sceneKey()]=event.target.value;}if(event.target.id==='ops-scene-analysis'){state.sceneAnalyses[sceneKey()]={...WBScene.analyze(sceneRaw()),text:event.target.value};}});WBProofs.onError=message=>notify(message);WBProofs.boot();document.addEventListener('click',handleClick);document.addEventListener('submit',handleSubmit);if(C.configured&&C.hasSession){try{await C.membership();if(currentMonth==='2026-12'&&currentMode==='plan')await ensurePlanningTargets();else await refresh();}catch(e){state.error=e.message;if(isMode(currentMode))render(viewFromUrl());}}}
  document.addEventListener('change',event=>{if(event.target.dataset?.srControl)updateReviewMeetingHighlights();});
  document.addEventListener('change',async event=>{if(event.target.id!=='ops-goals-file')return;const file=event.target.files?.[0];if(!file)return;try{const sheets=await WBFiles.read(file),rows=sheets.flatMap(s=>s.rows||[]);let count=0;for(const row of rows){const store=canonicalStore(row['店面']??row['门店']??row['店面名称']??'');const value=row[Number(currentMonth.slice(5))+'月目标']??row['目标']??row['目标套数']??row['目标面见套数']??row['月度目标'];if(!store||value==null)continue;const input=[...document.querySelectorAll('#ops-goals-form input[name]')].find(x=>x.name===store);if(input){input.value=String(value).replace(/[^0-9.-]/g,'');updateGoalRatePreview(input);count++;}}const preview=document.getElementById('ops-goals-file-preview');if(preview)preview.innerHTML='<div class="ops-notice">已读取 '+count+' 家门店目标，请核对后点击“保存当月目标”。</div>';notify('目标文件读取完成，请核对后保存');}catch(e){notify(e.message||'目标文件读取失败');}});
  function novemberTargets(){
@@ -1370,7 +1371,31 @@ TOP重点房源
   const regions=M.unique(stores.map(s=>s.region)).map(name=>({name,target:totalOf(stores.filter(s=>s.region===name))}));
   return {month,loaded,total:totalOf(stores),regions,stores,ownerStoreCount:owners.length,missingStores:stores.filter(s=>s.target===null).map(s=>s.store),updatedAt:record?.updated_at||'',error:state.error};
  }
- function ensurePlanningTargets(){if(!C.configured||!['2026-11','2026-12'].includes(currentMonth)||state.loading||state.error)return;const d=data();if(d&&d.reader===C.member)return;return refresh();}
+ async function readDecemberPlanningGoals(){
+  // The plan is public. Reading it must never run private operations or publish quality summaries.
+  let items;
+  try{items=await C.loadPublicPlanningGoals('2026-12');}
+  catch{
+   await new Promise(resolve=>setTimeout(resolve,1000));
+   if(currentMonth!=='2026-12'||currentMode!=='plan')return;
+   try{items=await C.loadPublicPlanningGoals('2026-12');}catch{return;}
+  }
+  const showing=currentMonth==='2026-12'&&currentMode==='plan';
+  const previous=showing?JSON.stringify(decemberTargetRows()):null;
+  decemberPublicItems=items;
+  if(showing&&previous!==JSON.stringify(decemberTargetRows()))root.WBDecemberPlan?.refreshTargets?.(currentView);
+ }
+ function ensurePlanningTargets(){
+  if(!C.configured)return;
+  const d=data();
+  if(currentMonth==='2026-12'){
+   if((d&&d.reader===C.member)||decemberPublicItems)return;
+   if(!decemberRead)decemberRead=readDecemberPlanningGoals().finally(()=>{decemberRead=null;});
+   return decemberRead;
+  }
+  if(currentMonth!=='2026-11'||state.loading||state.error||(d&&d.reader===C.member))return;
+  return refresh();
+ }
  root.WBOperations={isMode,emptyData,render,boot,refresh,decemberTargetRows,ensurePlanningTargets,saveMonthlyGoals,goalRatePreview,updateGoalRatePreview,ledgerText,reviewMonthlyRate,reviewOrganizationRank,reviewRegionAnalysis,reviewRankSets,reviewPracticeEdition,reviewApprovedPractice,reviewHighlightSets,reviewSingleTone,reviewGroupSets,reviewGroupAnalysisText,reviewHighlightsHtml,reviewContext,reviewSavedMeetingRecord,reviewSavedNotesText,reviewReportSections,reviewScopedReportField,reviewCloudForHighlights,financePersonRows,expensePayerLabel,updateExpensePeople,reviewText:reviewTextWithNovember,qualityText,novemberTargets,buildSendPackage,buildPublicationPackage,saveSendConfig,projectSendConfig,novemberMessage,novemberRankedSelection,metHouseData,metHouseTable,metHouseImage,copyMetHousePreview,companyBenchmarkData,companyBenchmarkPanel,companyBenchmarkImage,copyBenchmarkPreview,state};
 })(window);
 

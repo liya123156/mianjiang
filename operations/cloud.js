@@ -21,6 +21,14 @@
  const encodedPath=path=>String(path||'').split('/').map(encodeURIComponent).join('/');
  function archiveUrl(path,downloadName=''){const base=url+'/storage/v1/object/public/'+archiveBucket+'/'+encodedPath(path);return downloadName?base+'?download='+encodeURIComponent(downloadName):base;}
  async function loadArchives(month){const rows=await request('wb_public_archives',{p_month:month});return (Array.isArray(rows)?rows:[]).map(x=>({...x,url:archiveUrl(x.object_path),downloadUrl:archiveUrl(x.object_path,x.original_name)}));}
+ async function loadPublicPlanningGoals(month){
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+  try{
+   const result=await request('wb_public_daily',{p_month:month},controller.signal);
+   const keys=new Set(['monthly','allocation-v1'].map(id=>month+'|goals|@@company|'+id));
+   return (result?.items||[]).filter(item=>keys.has(item.key));
+  }finally{clearTimeout(timer);}
+ }
  async function load(month){
   const scoped=Boolean(member),isProject=member?.role==='project';
   // Private operations keep their authorized scope. Public progress supplies only the
@@ -71,7 +79,7 @@
   if(!response.ok||result.error)throw Error(result.error||result.message||'文件上传失败：'+response.status);
   return {...result.asset,url:archiveUrl(result.asset.object_path),downloadUrl:archiveUrl(result.asset.object_path,result.asset.original_name)};
  }
- root.WBCloud={configured,validateCode,login,membership,logout,load,rpc,storeReview,companyWeekPlan,publicCompanyWeekPlans,plan,importCustomerSnapshot,saveItem,uploadProof,proofUrl,uploadArchive,archiveUrl,get member(){return member;},get hasSession(){return !!session;},get project(){return member?.role==='project';}};
+ root.WBCloud={configured,validateCode,login,membership,logout,load,loadPublicPlanningGoals,rpc,storeReview,companyWeekPlan,publicCompanyWeekPlans,plan,importCustomerSnapshot,saveItem,uploadProof,proofUrl,uploadArchive,archiveUrl,get member(){return member;},get hasSession(){return !!session;},get project(){return member?.role==='project';}};
 })(window);
 
 

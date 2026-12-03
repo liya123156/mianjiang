@@ -189,6 +189,21 @@
     return [allocationTitle, note, ...principles, ...tables.flatMap(table => [table.title, ...table.rows.map(row => rowText(table.columns, row))])];
   }
 
+  function refreshTargets(view) {
+    const current = document.getElementById('dec-target-breakdown');
+    if (!current) return;
+    const template = document.createElement('template');
+    template.innerHTML = allocationHtml(view);
+    const next = template.content.firstElementChild;
+    const details = next.querySelector('details');
+    if (details && current.querySelector('details')?.open) details.open = true;
+    if (current.isEqualNode(next)) return;
+    const focused = current.contains(document.activeElement) ? document.activeElement : null;
+    const selector = focused?.matches('a[download]') ? 'a[download]' : focused?.matches('summary') ? 'summary' : '';
+    current.replaceWith(next);
+    if (selector) next.querySelector(selector)?.focus({ preventScroll: true });
+  }
+
   function currentWeek() {
     const parts = new Intl.DateTimeFormat('en-GB', {
       timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit',
@@ -277,5 +292,5 @@
     return parts.join('\n');
   }
 
-  window.WBDecemberPlan = { navigation, render, text, selectWeek };
+  window.WBDecemberPlan = { navigation, render, text, selectWeek, refreshTargets };
 })();
