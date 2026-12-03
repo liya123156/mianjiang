@@ -912,8 +912,59 @@ async function metHouseImage(preview=false){
    '梦想冲刺月，走出去多面见｜用深度服务帮助业主更快决策，实现资产变现💪'
   ].join('\n\n');
  }
+ function decemberScopeQuality(view,met){
+  if(met===0)return '本月暂无面见记录';
+  const quality=qualityData(view),summary=quality?.summary;
+  if(!summary||quality.pending||summary.total!==met)return '面见反馈待同步';
+  const results=Object.entries(Q.labels)
+   .filter(([code])=>code!=='U'&&summary.counts[code]>0)
+   .sort(([a],[b])=>summary.counts[b]-summary.counts[a])
+   .map(([code,label])=>label+' '+summary.counts[code]+'套');
+  if(summary.unclear)results.push('具体结果待明确 '+summary.unclear+'套');
+  if(summary.missing)results.push('反馈原文待补 '+summary.missing+'套');
+  return ['已录入反馈'+summary.feedback+'套',results.join('，')].filter(Boolean).join('｜');
+ }
+ function decemberChildProgress(view,rows){
+  const isStore=view.scope==='store',scopeName=view.store||view.name;
+  const children=rows.filter(row=>row._level===(isStore?'group':'store')&&row._ownerApplicable!==false);
+  const name=row=>{
+   if(!isStore)return row.store;
+   const full=String(row.group||'');
+   return (full.startsWith(scopeName)?full.slice(scopeName.length):full)||'未标注店组';
+  };
+  const lines=children.filter(row=>row.met>0).map(row=>
+   `${name(row)}｜全盘${row.met}套，门店TOP ${row.store_top_met}套，户型TOP ${row.unit_top_met}套`);
+  const zero=children.filter(row=>row.met===0);
+  if(zero.length)lines.push(zero.map(name).join('、')+'｜本月面见0套');
+  return lines.join('\n')||'暂无进展明细';
+ }
+ function decemberScopeMessage(view,progress,m,goal,cutoff){
+  const isStore=view.scope==='store';
+  const date=String(cutoff).match(/2026(?:-|年)(\d{1,2})(?:-|月)(\d{1,2})/);
+  const dateLabel=date?'｜截至'+Number(date[1])+'月'+Number(date[2])+'日':'';
+  const stores=(decemberAllocation()?.stores||[]).filter(row=>
+   isStore?row.store===canonicalStore(view.store||view.name):row.region===(view.region||view.name));
+  function topGoal(label,targetKey,stockKey){
+   if(!stores.length||!stores.every(row=>Number.isInteger(row[targetKey])&&Number.isInteger(row[stockKey])))return label+'｜目标待确认';
+   const target=stores.reduce((sum,row)=>sum+row[targetKey],0),stock=stores.reduce((sum,row)=>sum+row[stockKey],0);
+   return label+'｜'+target+'套，目标覆盖率'+M.pct(target,stock);
+  }
+  const targets=['🎯 12月梦想冲刺月｜本月面见目标',
+   goal==null?'全盘在售｜目标待确认':`全盘在售｜${goal}套，目标覆盖率${m.target_rate}`,
+   topGoal('门店TOP','storeTopTarget','storeTopStock'),topGoal('户型TOP','unitTopTarget','unitTopStock')];
+  const amounts=['📊 累计面见量'+dateLabel,
+   `全盘在售｜${m.met}套，${meetingValue(m)}次，覆盖率${m.met_rate}`,
+   `门店TOP｜${m.store_top_met}套，${m.store_top_met_count}次，覆盖率${m.store_top_rate}`,
+   `户型TOP｜${m.unit_top_met}套，${m.unit_top_met_count}次，覆盖率${m.unit_top_rate}`];
+  const parts=[view.name+'的梦想合伙人，大家上午好☀️',targets.join('\n'),amounts.join('\n'),
+   (isStore?'📍 各组进展':'📍 各店进展')+'\n'+decemberChildProgress(view,progress.rows),
+   '🔎 面见质量\n'+decemberScopeQuality(view,m.met)];
+  if(isStore)parts.push('📌 面见时如送出《向上向前》城市报告或冬日伴手礼，请及时在系统中录入实际送出情况');
+  return parts.join('\n\n');
+ }
  function makeMessage(view,progress,m,goal,cutoff,risks,praises){
   if(currentMonth==='2026-12'&&view.scope==='company')return decemberCompanyMessage(m,goal,cutoff);
+  if(currentMonth==='2026-12'&&['region','store'].includes(view.scope))return decemberScopeMessage(view,progress,m,goal,cutoff);
   if(currentMonth==='2026-11')return novemberMessage(view,progress,m,goal,cutoff,praises);const name=view.name,month=Number(currentMonth.slice(5)),gap=goal==null?'待确认':Math.max(0,goal-m.met),detailLevel=view.scope==='region'?'store':view.scope==='store'?'group':'region',detailRows=progress.rows.filter(r=>r._level===detailLevel);const groupText=detailRows.map(r=>{const label=detailLevel==='store'?r.store:detailLevel==='group'?r.group:r.region;return `${label}：全盘${r.met}套（${r.met_rate}）｜门店TOP ${r.store_top_met}套（${r.store_top_rate}）｜户型TOP ${r.unit_top_met}套（${r.unit_top_rate}）`;}).join('\n');const scene=sceneRaw(view),analysis=sceneAnalysis(view);
   const qt=qualityData(view);const publicRisks=risks.filter(t=>!String(t).includes('结合实际')).slice(0,5);const topText=`
 
