@@ -68,7 +68,7 @@ result=install({actor:null,saved:false});assert.doesNotMatch(result.html,/data-o
 // A store review keeps evidence available, but starts with the useful summary and BP review.
 result=install({view:store,mode:'review'});
 const feedback=closedDetailsContaining(result.html,'review-feedback-source');assert.match(feedback,/查看逐房面见反馈原文/);assert.match(feedback,/反馈原文保留哨兵/);
-assert.match(result.html,/业务经营主题/);assert.match(result.html,/id="review-regional"/);assert.match(result.html,/id="review-company-week-plan"/);assert.deepEqual(mounts.map(item=>item[0]),['stores','company']);
+assert.match(result.html,/业务经营主题/);assert.doesNotMatch(result.html,/id="review-(regional|company-week-plan)"/);assert.match(result.html,/11月项目规划/);assert.deepEqual(mounts,[]);
 
 // The user's explicit exception: current-month finance remains fully accessible.
 result=install({view:store,mode:'expense'});

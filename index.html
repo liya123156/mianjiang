@@ -123,7 +123,7 @@
 <link rel="stylesheet" href="project-plan.css?v=20261030-execution-01">
 <link rel="stylesheet" href="operations/november-plan.css?v=20261105-ruby-01">
 <link rel="stylesheet" href="operations/november-schedule.css?v=20261115-remove-dispatch-01">
-<link rel="stylesheet" href="operations/styles.css?v=20261203-nov-review">
+<link rel="stylesheet" href="operations/styles.css?v=20261203-nov-focus">
 <link rel="stylesheet" href="operations/benchmark-board.css?v=20261117-landscape-honors-01">
 <link rel="stylesheet" href="operations/met-house-feedback.css?v=20261116-manager-board-01">
 <link rel="stylesheet" href="operations/store-reviews.css?v=20261116-rate-review-01">
@@ -201,8 +201,8 @@
 <script src="operations/met-house-feedback.js?v=20261116-manager-board-01"></script>
 <script src="operations/store-publication-image.js?v=20261116-combined-poster-01"></script>
 <script src="operations/benchmark-board.js?v=20261119-single-row-poster-01"></script>
-<script src="operations/november-monthly-review.js?v=20261203-close"></script>
-<script src="operations/ui.js?v=20261203-nov-review"></script>
+<script src="operations/november-monthly-review.js?v=20261203-nov-focus"></script>
+<script src="operations/ui.js?v=20261203-nov-focus"></script>
 <script>
 'use strict';
 let progressImageUrl = '';
@@ -406,7 +406,9 @@ function viewFromUrl() {
   if (!DATA) return null;
   const params = new URLSearchParams(location.search);
   const store = DATA.views['store:' + params.get('store')];
-  return store || resolveView(params.get('region'), '');
+  const storeName = params.get('store') || '';
+  const regionName = params.get('region') || DATA.regions.find(r => r.stores.includes(storeName))?.name || '';
+  return store || resolveView(regionName, storeName);
 }
 function flattenExportBlocks(block) {
   if (block.type !== 'part') return [block];
@@ -630,14 +632,16 @@ function updateUrl(view, preserveCandidates = false) {
   const requestedWeek = url.searchParams.get('planWeek');
   const planWeek = /^[1-4]$/.test(requestedWeek) ? requestedWeek : legacyWeek ? String(Math.min(4, Number(legacyWeek[1]))) : '';
   const planChapter = preserveCandidates && url.hash.startsWith('#dec-') ? (legacyWeek ? '#dec-weeks' : url.hash) : '';
+  const novemberPlanChapter = url.hash;
   const reviewChapter = preserveCandidates && /^#nov-review-[1-5]$/.test(url.hash) ? url.hash : '';
   url.search = ''; url.hash = '';
-  if (currentMonth === '2026-11' && currentMode === 'review') {
+  if (currentMonth === '2026-11' && ['review','plan'].includes(currentMode)) {
     url.searchParams.set('month', currentMonth);
     url.searchParams.set('tab', currentMode);
     if (view.region) url.searchParams.set('region', view.region);
     if (view.scope === 'store') url.searchParams.set('store', view.store || view.name);
-    if (view.scope === 'company') url.hash = reviewChapter;
+    if (currentMode === 'review' && view.scope === 'company') url.hash = reviewChapter;
+    if (currentMode === 'plan' && preserveCandidates && window.WBNovemberPlan?.navigation.some(([id])=>'#'+id===novemberPlanChapter)) url.hash = novemberPlanChapter;
   }
   if (currentMonth === '2026-12' && ['plan','daily','admin'].includes(currentMode)) {
     url.searchParams.set('month', currentMonth);

@@ -91,3 +91,33 @@
 .nov-review-body .review-tier-table td { text-align: left; min-width: 3.1em; }
 .nov-review-detail { margin: 1.5em 0; }
 .nov-review-detail > summary { cursor: pointer; font-weight: 600; padding: .8em; }
+
+/* Closing review: pair each finding with an explicit label; colour supplements the wording. */
+.nov-plan-reference {
+ margin: -4px 0 22px; padding: 10px 16px; border: 1px solid #e8ddef; border-radius: 10px;
+ color: #514958; background: #fcf9ff; font-size: .92rem; line-height: 1.65;
+}
+.nov-plan-reference a { color: #684084; font-weight: 700; text-decoration: underline; text-underline-offset: .2em; }
+[id^="nov-review-"] .section-summary { border-left: 4px solid #9371ac; background: #f6f1fa; color: #3c2f43; padding: .7em 1em; font-weight: 600; border-radius: 0 7px 7px 0; }
+.nov-review-body h3 { margin: 1.55em 0 .65em; line-height: 1.55; }
+.nov-review-body p { line-height: 1.75; }
+.nov-review-points { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .7rem; list-style: none; margin: 1em 0 1.25em; padding: 0; }
+.nov-review-points li { padding: .7rem .9rem; margin: 0; border-left: 3px solid var(--nov-line); background: var(--nov-bg); border-radius: 0 7px 7px 0; }
+.nov-review-points li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.nov-review-points li strong, .nov-review-points li span { display: block; }
+.nov-review-points li strong { margin-bottom: .2em; color: var(--nov-ink); font-size: 1rem; line-height: 1.55; }
+.nov-review-points li span { color: #3c3840; line-height: 1.7; font-size: .94rem; }
+.nov-tone-positive { --nov-ink:#17623c; --nov-bg:#eff8f1; --nov-line:#549970; }
+.nov-tone-gap { --nov-ink:#983d39; --nov-bg:#fff3f1; --nov-line:#c97770; }
+.nov-tone-neutral { --nov-ink:#51495c; --nov-bg:#f5f3f7; --nov-line:#b4a7bd; }
+.nov-result { padding: .12em .42em; border-radius: 4px; background: var(--nov-bg); color: var(--nov-ink); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.nov-result > span { font-weight: 750; }
+@media (max-width: 760px) {
+ .nov-review-points { grid-template-columns: minmax(0,1fr); gap: .45rem; }
+ .nov-review-body h3 { font-size: 1rem; }
+ .nov-review-body .review-tier-table td { padding: .65em .5em; }
+}
+@media print {
+ .nov-review-points li { break-inside: avoid; }
+ .nov-review-points li,.nov-result { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
