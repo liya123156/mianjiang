@@ -260,7 +260,17 @@
     const id=expenseId(candidate),house=text(candidate.houseId),address=expenseAddress(candidate);
     return records.filter(e=>!e.voided&&(!id||expenseId(e)!==id)&&sameExpenseScope(candidate,e)&&((house&&text(e.houseId)===house)||((!house||!text(e.houseId))&&address&&expenseAddress(e)===address)));
   }
-  const companyAccount='公司（待财务报销）';
+  const companyAccount='公司（待财务报销）',regionPoolAccount='大区总公共额度';
+  // Stable store list, independent of display order and filters. This reconciles
+  // the 18 store quotas to exactly five monthly contributions of 500 yuan.
+  const reducedRegionQuotaStores=new Set(['新天地一店','复兴香园店']);
+  const unifiedGiftRules=Object.freeze({version:'gift-unified-v1',cap:3000,advisor:300,manager:500,storeContribution:10000,regionContribution:13889,extraMode:'external'});
+  const fixedGiftRulesFor=allocationStore=>({...unifiedGiftRules,allocationStore,regionContribution:reducedRegionQuotaStores.has(allocationStore)?13888:13889});
+  function unifiedExpenseRules(month,store){
+    const allocationStore=canonicalStore(store);
+    if(!/^20\d{2}-(0[1-9]|1[0-2])$/.test(text(month))||!catalogByStore.get(allocationStore)?.ownerApplicable)return null;
+    return fixedGiftRulesFor(allocationStore);
+  }
   // Canonical keys only affect calculation; original payer / advisor text stays on each row.
   function expensePersonName(value){
     const name=text(value).normalize('NFKC').replace(/[\s\u00a0]/g,'');
@@ -285,24 +295,29 @@
     return {...e,manager,managerSource,managerDirectoryName,managerConflict,managerConflictConfirmed,identityIssues,payerIdentity,payerRole:payerIdentity.role,payerRoleStatus:payerIdentity.status};
   }
   function ledger(expenses,rules,head={}){
-    const r={cap:3000,advisor:300,manager:500,storeContribution:30000,regionContribution:0,extraWeights:[1,1,1],...rules};
+    const unified=rules?.version===unifiedGiftRules.version;
+    const r=unified?fixedGiftRulesFor(canonicalStore(rules.allocationStore)):{cap:3000,advisor:300,manager:500,storeContribution:30000,regionContribution:0,extraWeights:[1,1,1],...rules};
     for(const key of ['cap','advisor','manager','storeContribution','regionContribution'])if(!Number.isSafeInteger(r[key])||r[key]<0)throw Error('费用规则须为非负分币整数');
-    if(!Array.isArray(r.extraWeights)||r.extraWeights.length!==3||r.extraWeights.some(w=>!Number.isFinite(w)||w<0)||!Number.isFinite(sum(r.extraWeights,w=>w))||sum(r.extraWeights,w=>w)<=0)throw Error('超额承担比例须为非负数且合计大于0');
+    if(!unified&&(!Array.isArray(r.extraWeights)||r.extraWeights.length!==3||r.extraWeights.some(w=>!Number.isFinite(w)||w<0)||!Number.isFinite(sum(r.extraWeights,w=>w))||sum(r.extraWeights,w=>w)<=0))throw Error('超额承担比例须为非负数且合计大于0');
     const result={actual:0,quantity:0,advisor:0,manager:0,store:0,region:0,company:0,storeConsumed:0,regionConsumed:0,extraStore:0,missing:0,lines:[],balances:[],alerts:[],unassigned:{payer:0,advisor:0,manager:0,storeHead:0,regionHead:0,total:0,balance:0,entries:[]}};
+    if(unified){result.version=unifiedGiftRules.version;result.eligibleCents=0;result.externalExcess=0;}
     let remainder=0;
     for(const sourceExpense of expenses){
       if(sourceExpense.voided)continue;
       const e=expensePeople(sourceExpense);
       const price=typeof e.priceCents==='boolean'?NaN:Number(e.priceCents),quantity=expenseQuantity(e),amount=expenseAmount(e);
       if(!Number.isSafeInteger(amount)||amount<=0){result.missing++;continue;}
-      const base=Math.min(price,r.cap),a=Math.min(base,r.advisor),m=Math.min(base-a,r.manager),extra=split(Math.max(0,price-r.cap),r.extraWeights);
+      const base=Math.min(price,r.cap),a=Math.min(base,r.advisor),m=Math.min(base-a,r.manager);
+      const eligibleCents=base*quantity,excess=amount-eligibleCents;
+      const extra=unified?[0,0,0]:split(price-base,r.extraWeights);
+      if(unified){result.eligibleCents+=eligibleCents;result.externalExcess+=excess;}
       const advisorShare=(a+extra[0])*quantity,managerShare=(m+extra[1])*quantity,extraStoreShare=extra[2]*quantity;
       result.actual+=amount;result.quantity+=quantity;result.advisor+=advisorShare;result.manager+=managerShare;result.extraStore+=extraStoreShare;remainder+=(base-a-m)*quantity;
       if([result.actual,result.quantity,result.advisor,result.manager,result.extraStore,remainder].some(n=>!Number.isSafeInteger(n)))throw Error('费用金额或数量超出有效范围，请核对明细');
       if(!expensePersonName(e.payer)||!expensePersonName(e.manager)||!expensePersonName(e.advisor)||!e.proofPath||e.identityIssues.length)result.missing++;
       for(const issue of e.identityIssues)result.alerts.push((e.project||e.houseId||e.expenseId||'送礼明细')+'：'+issue);
       if(e.duplicateWarning)result.missing++;
-      result.lines.push({...e,expenseId:expenseId(e),priceCents:price,quantity,amountCents:amount,advisorShare,managerShare,extraStoreShare});
+      result.lines.push({...e,expenseId:expenseId(e),priceCents:price,quantity,amountCents:amount,...(unified?{eligibleCents,externalExcess:excess}:{}),advisorShare,managerShare,extraStoreShare});
     }
     const openingStore=number(head.openingStore),openingRegion=number(head.openingRegion);
     if(!Number.isSafeInteger(openingStore)||openingStore<0||!Number.isSafeInteger(openingRegion)||openingRegion<0||!Number.isSafeInteger(openingStore+r.storeContribution)||!Number.isSafeInteger(openingRegion+r.regionContribution))throw Error('期初余额须为有效的非负分币整数');
@@ -316,12 +331,12 @@
       if(!name){const u=result.unassigned;u[role]+=Math.abs(v);u.total+=Math.abs(v);u.balance+=v;u.entries.push({expenseId,role,amount:v});if([u[role],u.total,u.balance].some(n=>!Number.isSafeInteger(n)))throw Error('待归属金额超出有效范围，请核对明细');return;}
       const next=(balances.get(name)||0)+v;if(!Number.isSafeInteger(next))throw Error('收付款金额超出有效范围，请核对明细');balances.set(name,next);
     };
-    result.lines.forEach(e=>{change(e.payer,e.amountCents,'payer',e.expenseId);change(e.advisor,-e.advisorShare,'advisor',e.expenseId);change(e.manager,-e.managerShare,'manager',e.expenseId);});
-    change(head.storeHead,-r.storeContribution-result.extraStore,'storeHead');change(head.regionHead,-r.regionContribution,'regionHead');change(companyAccount,-result.company);
+    result.lines.forEach(e=>{change(e.payer,unified?e.eligibleCents:e.amountCents,'payer',e.expenseId);change(e.advisor,-e.advisorShare,'advisor',e.expenseId);change(e.manager,-e.managerShare,'manager',e.expenseId);});
+    change(head.storeHead,-r.storeContribution-result.extraStore,'storeHead');change(unified?regionPoolAccount:head.regionHead,-r.regionContribution,'regionHead');change(companyAccount,-result.company);
     result.balances=[...balances].filter(([,amount])=>amount!==0).map(([name,amount])=>({name,amount}));
-    if(!expensePersonName(head.storeHead)||(r.regionContribution&&!expensePersonName(head.regionHead)))result.missing++;
+    if(!expensePersonName(head.storeHead)||(!unified&&r.regionContribution&&!expensePersonName(head.regionHead)))result.missing++;
     if(result.unassigned.total){result.alerts.push('存在尚未归属到具体人员的付款或分摊金额，请补齐人员后再结账');if(!result.missing)result.missing++;}
-    if(result.actual!==result.advisor+result.manager+result.store+result.region+result.company)throw Error('费用分摊未对平');
+    if(result.actual!==result.advisor+result.manager+result.store+result.region+result.company+(unified?result.externalExcess:0))throw Error('费用分摊未对平');
     return result;
   }
   function expenseCandidates(rows,month){return active(rows).filter(r=>flag(r['本月是否送礼物'])&&text(r['房源编号'])).map(r=>({id:month+'|'+r['房源编号'],expenseId:text(r['房源编号']),month,source:'system',houseId:text(r['房源编号']),region:r['大区'],store:canonicalStore(r['门店']),group:r['店组'],advisor:r['维护人姓名'],project:r['分盘']||r['总盘']||'',room:r['房间号']||'',manager:text(r['经理姓名']||r['负责经理']||r['店经理'])})).map(expensePeople);}
@@ -360,7 +375,7 @@
     }
     return {received,refunded,companyReceived,balances:[...balances].filter(([,amount])=>amount!==0).map(([name,amount])=>({name,amount}))};
   }
-  root.WBModel={text,number,flag,pct,unique,canonicalStore,storeCatalog,groupBenchmarkMinimum,compareText,compareRegion,compareStore,compareGroup,sortRegions,orderProgress,active,inScope,metrics,accompanimentDefinitions,accompanimentNote,accompanimentMetrics,meetingCountValue,meetingCountLabel,companyGoal,table,withRateRanks,rateRankSymbol,rateRankLabel,snapshot,delta,validateImport,validateCustomerImport,split,ledger,expenseId,expenseQuantity,expenseAmount,expenseReimbursement,expensePersonName,expenseManagerKey,expensePeople,findExpenseDuplicates,expenseCandidates,expenseRecords,cashSettlement,uuid};
+  root.WBModel={text,number,flag,pct,unique,canonicalStore,storeCatalog,groupBenchmarkMinimum,compareText,compareRegion,compareStore,compareGroup,sortRegions,orderProgress,active,inScope,metrics,accompanimentDefinitions,accompanimentNote,accompanimentMetrics,meetingCountValue,meetingCountLabel,companyGoal,table,withRateRanks,rateRankSymbol,rateRankLabel,snapshot,delta,validateImport,validateCustomerImport,split,ledger,unifiedExpenseRules,regionPoolAccount,expenseId,expenseQuantity,expenseAmount,expenseReimbursement,expensePersonName,expenseManagerKey,expensePeople,findExpenseDuplicates,expenseCandidates,expenseRecords,cashSettlement,uuid};
   if(typeof module==='object')module.exports=root.WBModel;
 })(typeof window==='object'?window:globalThis);
 

@@ -29,15 +29,38 @@
    return (result?.items||[]).filter(item=>keys.has(item.key));
   }finally{clearTimeout(timer);}
  }
+ // Reuse an in-flight private month read (for example when changing months).
+ // The private API enforces organization scope. Only closing amounts of locked periods
+ // are retained from the preceding period. Public readers never request private balances.
+ const privateReads=new WeakMap();
+ function scopedRead(month,actor){
+  if(!actor||actor!==session)return Promise.reject(Error('请重新进入授权账号'));
+  let reads=privateReads.get(actor);if(!reads){reads=new Map();privateReads.set(actor,reads);}
+  if(!reads.has(month)){
+   const pending=api('load',{p_month:month}).finally(()=>{if(reads.get(month)===pending)reads.delete(month);});
+   reads.set(month,pending);
+  }
+  return reads.get(month);
+ }
+ async function readExpenseCarry(month,actor){
+  const carry=root.WBExpenseCarry,prior=carry?.previousMonth(month);
+  if(!actor||!prior)return null;
+  try{
+   const response=await scopedRead(prior,actor);
+   if(actor!==session||response?.month!==prior)return {month:prior,available:false,periods:[]};
+   return carry.compactPeriods(prior,response.periods,response.items,response.housing);
+  }catch{return {month:prior,available:false,periods:[]};}
+ }
  async function load(month){
-  const scoped=Boolean(member),isProject=member?.role==='project';
+  const scoped=Boolean(member),isProject=member?.role==='project',actor=scoped?session:null;
   // Private operations keep their authorized scope. Public progress supplies only the
   // already-public company comparison, including when a BP is viewing one region/store.
-  const [data,archives,directory,publicProgress,customer]=await Promise.all([scoped?api('load',{p_month:month}):request('wb_public_daily',{p_month:month}),loadArchives(month),scoped?api('load',{p_month:'2000-01'}):Promise.resolve(null),scoped?request('wb_public_daily',{p_month:month}).catch(()=>null):Promise.resolve(null),month==='2026-11'?request('wb_customer_api',{p_token:scoped?session?.token:null,p_action:'load',p_args:{month}}):Promise.resolve({})]);
+  const [data,archives,directory,publicProgress,customer,expenseCarry]=await Promise.all([scoped?scopedRead(month,actor):request('wb_public_daily',{p_month:month}),loadArchives(month),scoped?api('load',{p_month:'2000-01'}):Promise.resolve(null),scoped?request('wb_public_daily',{p_month:month}).catch(()=>null):Promise.resolve(null),month==='2026-11'?request('wb_customer_api',{p_token:scoped?session?.token:null,p_action:'load',p_args:{month}}):Promise.resolve({}),actor?readExpenseCarry(month,actor):null]);
+  if(scoped&&session!==actor)throw Error('登录状态已变化，请刷新共享数据');
   const shownImport=data.imports?.[0],publicImport=publicProgress?.imports?.[0];
   const sameImport=shownImport&&publicImport&&shownImport.as_of===publicImport.as_of&&shownImport.created_at===publicImport.created_at;
   const sendConfigItem=isProject?(directory?.items||[]).find(x=>x.key==='2000-01|rules|@@company|wechat-send-config-v1'&&x.kind==='rules'&&x.payload?.recordType==='wechat-send-config')||null:null;
-  return {...data,...customer,companyProgress:scoped?(sameImport?publicProgress:null):data,archives,directory:(directory?.items||[]).filter(x=>x.kind==='review'&&x.payload.recordType==='leadership'),sendConfigItem,loadedAt:new Date().toISOString()};
+  return {...data,...customer,expenseCarry,companyProgress:scoped?(sameImport?publicProgress:null):data,archives,directory:(directory?.items||[]).filter(x=>x.kind==='review'&&x.payload.recordType==='leadership'),sendConfigItem,loadedAt:new Date().toISOString()};
  }
  async function importCustomerSnapshot({month,asOf,rows,filenames=[]}){
   if(!session?.token||member?.role!=='project')throw Error('仅项目负责人可导入全司客户面见明细');

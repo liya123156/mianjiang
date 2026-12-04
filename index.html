@@ -184,9 +184,10 @@
 <script src="operations/cloud-config.js?v=20261027-11"></script>
 <script src="operations/manager-directory.js?v=20261116-finance-identity-01"></script>
 <script src="operations/city-report-december.js?v=20261204-city-report-allocation"></script>
-<script src="operations/core.js?v=20261204-city-report-allocation"></script>
+<script src="operations/core.js?v=20261204-expense-unified"></script>
 <script src="operations/xlsx-reader.js?v=20261027-11"></script>
-<script src="operations/cloud.js?v=20261203-shared-targets"></script>
+<script src="operations/expense-carry.js?v=20261204-expense-unified"></script>
+<script src="operations/cloud.js?v=20261204-expense-unified"></script>
 <script src="operations/proof-paste.js?v=20261201-price"></script>
 <script src="operations/voice.js?v=20261027-11"></script>
 <script src="operations/scene.js?v=20261027-11"></script>
@@ -206,7 +207,7 @@
 <script src="operations/store-publication-image.js?v=20261116-combined-poster-01"></script>
 <script src="operations/benchmark-board.js?v=20261119-single-row-poster-01"></script>
 <script src="operations/november-monthly-review.js?v=20261203-gift-actuals"></script>
-<script src="operations/ui.js?v=20261204-city-report-allocation"></script>
+<script src="operations/ui.js?v=20261204-expense-unified"></script>
 <script>
 'use strict';
 let progressImageUrl = '';
@@ -387,7 +388,7 @@ for (const month of Object.values(ARCHIVE.months)) {
 }
 let currentMonth = monthFromUrl(), DATA = ARCHIVE.months[currentMonth];
 let currentView, tableSerial = 0, toastTimer, candidateReturnScroll = null;
-let currentMode = isHistoryArchiveMonth(currentMonth) ? 'review' : modeFromUrl();
+let currentMode = isHistoryArchiveMonth(currentMonth) && modeFromUrl()!=='expense' ? 'review' : modeFromUrl();
 if (!DATA && typeof WBOperations!=='undefined' && WBOperations.isMode(currentMode)) DATA = WBOperations.emptyData(currentMonth);
 const tableModels = new Map();
 
@@ -412,7 +413,7 @@ function renderMonthControls() {
 function selectMonth(month) {
   if (!validMonth(month)) return;
   const keepMode = typeof WBOperations!=='undefined' && WBOperations.isMode(currentMode);
-  currentMonth = month; DATA = ARCHIVE.months[month]; currentMode = isHistoryArchiveMonth(month) ? 'review' : keepMode ? currentMode : DATA?.planOnly ? 'plan' : 'review';
+  currentMonth = month; DATA = ARCHIVE.months[month]; currentMode = isHistoryArchiveMonth(month) && currentMode!=='expense' ? 'review' : keepMode ? currentMode : DATA?.planOnly ? 'plan' : 'review';
   if (!DATA && keepMode) DATA = WBOperations.emptyData(month);
   const url = new URL(location.href); url.search = ''; url.hash = ''; history.replaceState(null,'',url);
   renderMonthControls(); DATA ? render(viewFromUrl()) : renderEmptyMonth();
