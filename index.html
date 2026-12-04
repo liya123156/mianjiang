@@ -180,7 +180,8 @@
 <script src="operations/december-plan.js?v=20261203-dec-goal-revision"></script>
 <script src="operations/cloud-config.js?v=20261027-11"></script>
 <script src="operations/manager-directory.js?v=20261116-finance-identity-01"></script>
-<script src="operations/core.js?v=20261203-dec-goal-revision"></script>
+<script src="operations/city-report-december.js?v=20261204"></script>
+<script src="operations/core.js?v=20261204-city-report"></script>
 <script src="operations/xlsx-reader.js?v=20261027-11"></script>
 <script src="operations/cloud.js?v=20261203-shared-targets"></script>
 <script src="operations/proof-paste.js?v=20261201-price"></script>
@@ -202,7 +203,7 @@
 <script src="operations/store-publication-image.js?v=20261116-combined-poster-01"></script>
 <script src="operations/benchmark-board.js?v=20261119-single-row-poster-01"></script>
 <script src="operations/november-monthly-review.js?v=20261203-gift-actuals"></script>
-<script src="operations/ui.js?v=20261203-dec-goal-revision"></script>
+<script src="operations/ui.js?v=20261204-city-report"></script>
 <script>
 'use strict';
 let progressImageUrl = '';
@@ -232,7 +233,7 @@ function progressColumnWidth(column) {
   return identities[column.key] || (/^(store_top_head_|unit_top_manager_)/.test(column.key)?145:95);
 }
 function progressNotes(block, forImage=false) {
-  if(!progressHasAccompaniment(block))return [];
+  if(!progressHasAccompaniment(block))return forImage&&block.note&&(block.columns||[]).some(c=>c.key==='city_report_count')?[block.note]:[];
   const notes=['管理者陪同按本月最近一次面见记录统计；两类TOP分别展示，不能直接相加。','陪同面见率＝陪同面见套数÷对应TOP已面见套数。'];
   if(forImage)notes.push('📌 店总牵头邀约及面见门店TOP','📌经理重点邀约及陪同面见户型TOP','📌伙伴持续开展全盘邀约，逐位业主明确邀约和面见安排');
   return notes;
@@ -293,7 +294,7 @@ function createProgressImage(view, block, month, meta) {
   fontStyle(17);ctx.fillStyle='#817087';ctx.fillText(plan.scope + ' · ' + plan.subtitle,plan.padding,80);
   const summary=plan.kpis.map(k => k.label+' '+k.value).join('     ｜     ');
   fontStyle(20,true);ctx.fillStyle='#5e3873';ctx.fillText(summary,plan.padding,124);
-  const headFills={target:'#f6d5dc',whole:'#dce8f8','store-top':'#dcefe5','unit-top':'#edf3dc',customer:'#eee2fc'};
+  const headFills={target:'#f6d5dc',whole:'#dce8f8','store-top':'#dcefe5','unit-top':'#edf3dc',customer:'#eee2fc','city-report':'#eee2fc'};
   for(let i=0;i<plan.identityCount;i++)cell(plan.columns[i].label,plan.x[i],headerTop,plan.widths[i],groupHeight+leafHeight,'#eae1f0','#5b3d6e',20,true);
   for(const group of plan.groups){
     const indices=group.keys.map(key=>plan.columns.findIndex(c=>c.key===key)).filter(i=>i>=plan.identityCount);if(!indices.length)continue;const start=indices[0];const w=indices.reduce((a,i)=>a+plan.widths[i],0);const fill=headFills[group.tone]||'#ece5f1';
@@ -422,6 +423,7 @@ function exportText(view) {
     for (const b of arr(section.blocks).flatMap(flattenExportBlocks)) {
       if (b.title) parts.push(b.title);
       if (b.type === 'table') {
+        if(b.subtitle&&(b.columns||[]).some(c=>c.key==='city_report_count'))parts.push(b.subtitle);
         const tabs = arr(b.tabs).length ? b.tabs : [b];
         for (const tab of tabs) {
           if (tab.label) parts.push(tab.label);

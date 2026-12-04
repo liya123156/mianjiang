@@ -14,7 +14,7 @@
   const hiddenCustomerStores=new Set(['徐汇一店','Hmall中心店','Hmall旗舰店'].map(canonicalStore));
   const customerOptions=()=>{
    const allocation=decemberAllocation();
-   return {showCustomer:false,goalBasisRows:allocation?.stores,companyTarget:allocation?.companyTarget};
+   return {showCustomer:false,showCityReport:currentMode==='daily',goalBasisRows:allocation?.stores,companyTarget:allocation?.companyTarget};
   };
  const customerValue=row=>row?.customer_count==='—'?'—':typeof row?.customer_count==='number'?row.customer_count+'次':'待导入';
  const meetingValue=row=>M.meetingCountValue?M.meetingCountValue(row,'met_count'):row.met_count;
@@ -901,9 +901,9 @@ async function metHouseImage(preview=false){
  }
  async function copyBenchmarkPreview(){const p=state.benchmarkPreview;if(!p)throw Error('请重新生成全司标杆榜');p.assertCurrent();try{await navigator.clipboard.write([new root.ClipboardItem({'image/png':p.blob})]);notify('整张全司标杆榜已复制。');}catch{notify('浏览器未允许复制，请下载这张榜单。');}}
  function dailyTargetsOnly(view,selection){
-  const progress=M.table([],selection,goals(),currentMonth,[],customerOptions()),keys=new Set(['region','store','target','target_rate']);
-  progress.columns=progress.columns.filter(c=>keys.has(c.key));
-  progress.columnGroups=progress.columnGroups.filter(g=>g.tone==='target');
+  const progress=M.table([],selection,goals(),currentMonth,[],customerOptions()),keys=new Set(['region','store','target','target_rate','city_report_count']);
+  progress.columns=progress.columns.filter(c=>keys.has(c.key)).map(c=>c.key==='city_report_count'?{...c,label:'城市报告累计送出（份）'}:c);
+  progress.columnGroups=progress.columnGroups.filter(g=>g.tone==='target'||g.tone==='city-report');
   progress.title='12月目标制定';
   const note=data()?'本月实际面见进展待导入。':'正在读取本月实际进展。';
   currentView={...view,kpis:[],sections:[{id:'daily-progress',title:progress.title,blocks:[progress]}]};
