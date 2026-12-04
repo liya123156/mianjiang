@@ -166,7 +166,7 @@
     if(cityReport)baseColumns.push({key:'city_report_count',label:'累计送出（份）'});
     const tableColumns=output.some(row=>row._level==='group'||row._level==='advisor')?[...baseColumns.slice(0,3),{key:'manager',label:'经理'},...baseColumns.slice(3)]:baseColumns;
     const columnGroups=groups(month);if(customerEnabled)columnGroups.push({label:'客户面见',keys:['customer_count'],tone:'customer'});
-    if(cityReport)columnGroups.push({label:'城市报告',keys:['city_report_count'],tone:'city-report'});
+    if(cityReport)columnGroups.push({label:cityReport.headerForStore(scope.store),keys:['city_report_count'],tone:'city-report'});
     return {...(cityReport?{subtitle:'城市报告累计送出截至12月4日',note:cityReport.note(scope)}:{}),type:'table',variant:'progress',title:`${scope.store||scope.region||'全司'}面见及礼物进展`,columns:tableColumns,columnGroups,rows:output};
   }
   const rankedRates={met_rate:['met','stock'],store_top_rate:['store_top_met','store_top_stock'],unit_top_rate:['unit_top_met','unit_top_stock']};

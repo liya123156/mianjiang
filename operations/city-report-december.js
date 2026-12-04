@@ -25,6 +25,19 @@
   ];
   const byStore=new Map(),byRegion=new Map();let total=0;
   const normalize=s=>String(s||'').normalize('NFKC').replace(/\s/g,'').toUpperCase();
+  // 总部到店的累计派发数来自上海城市报告配发表，与顾客累计送出数分别记录。
+  const allocatedToStore=new Map(Object.entries({
+    '陆家嘴滨江店':60,'陆家嘴金融中心店':60,'陆家嘴旗舰店':60,'星河湾店':70,'顶级豪宅部':50,
+    '碧云店':70,'仁恒河滨城店':60,'御翠园店':70,'浦东别墅旗舰店':50,
+    '新天地一店':60,'新天地二店':60,'复兴香园店':70,'黄浦滨江店':60,
+    '尚海湾店':60,'徐汇滨江店':70,'嘉御庭公馆店':60,'徐汇一店':30,
+    '长宁古北店':60,'融创滨江壹号院店':60,'Hmall旗舰店':30,'Hmall中心店':30
+  }).map(([store,n])=>[normalize(store),n]));
+  function headerForStore(store){
+    if(!store)return '城市报告';
+    const n=allocatedToStore.get(normalize(store));
+    return '城市报告（派发数量总数：'+(n==null?'暂无数据':n+'份')+'）';
+  }
   const teamCode=(store,group)=>{const name=normalize(group),prefix=normalize(store);return name.startsWith(prefix)?name.slice(prefix.length):name;};
   for(const [region,store,groups] of rows){
     const amounts=Object.values(groups),count=amounts.reduce((a,b)=>a+b,0);
@@ -182,5 +195,5 @@
     if(scope.region==='滨江古北大区')return '大区合计含Hmall旗舰店9份、Hmall中心店6份，这2家门店不计入在售业主面见范围。';
     return '';
   }
-  root.WBCityReportDecember=Object.freeze({month:'2026-12',date:'2026-12-04',count,note});
+  root.WBCityReportDecember=Object.freeze({month:'2026-12',date:'2026-12-04',count,note,headerForStore});
 })(typeof window!=='undefined'?window:globalThis);

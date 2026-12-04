@@ -902,7 +902,8 @@ async function metHouseImage(preview=false){
  async function copyBenchmarkPreview(){const p=state.benchmarkPreview;if(!p)throw Error('请重新生成全司标杆榜');p.assertCurrent();try{await navigator.clipboard.write([new root.ClipboardItem({'image/png':p.blob})]);notify('整张全司标杆榜已复制。');}catch{notify('浏览器未允许复制，请下载这张榜单。');}}
  function dailyTargetsOnly(view,selection){
   const progress=M.table([],selection,goals(),currentMonth,[],customerOptions()),keys=new Set(['region','store','target','target_rate','city_report_count']);
-  progress.columns=progress.columns.filter(c=>keys.has(c.key)).map(c=>c.key==='city_report_count'?{...c,label:'城市报告累计送出（份）'}:c);
+  const reportHeading=progress.columnGroups.find(g=>g.tone==='city-report')?.label;
+  progress.columns=progress.columns.filter(c=>keys.has(c.key)).map(c=>c.key==='city_report_count'?{...c,label:(reportHeading||'城市报告')+'累计送出（份）'}:c);
   progress.columnGroups=progress.columnGroups.filter(g=>g.tone==='target'||g.tone==='city-report');
   progress.title='12月目标制定';
   const note=data()?'本月实际面见进展待导入。':'正在读取本月实际进展。';
