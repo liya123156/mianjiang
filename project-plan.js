@@ -743,6 +743,7 @@ function planAvailable() { return ['2026-10','2026-11','2026-12'].includes(curre
 function modeFromUrl() {
   const requested = new URLSearchParams(location.search).get('tab');
   if (['daily','expense','admin'].includes(requested)) return requested;
+  if (currentMonth==='2026-12' && !requested) return 'review';
   return requested === 'plan' && planAvailable() ? 'plan' : requested === 'review' ? 'review' : DATA?.planOnly ? 'plan' : ['#goals','#quality','#organizations','#week','#candidate-detail','#results'].includes(location.hash) ? 'review' : 'daily';
 }
 function renderModeControls() {

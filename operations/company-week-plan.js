@@ -210,6 +210,7 @@
  }
  function mount(ctx){
   if(!ctx.host)return;const actor=(ctx.cloud.member?.login_id||ctx.cloud.member?.display_name||'guest')+'|'+(privateReader(ctx)?'private':'public');if(state.actor!==actor){cancelAI();state.actor=actor;state.cache.clear();state.pending.clear();state.drafts.clear();state.selection.clear();state.sourceHints.clear();}
+  if(ctx.reviewEdition&&(!state.selection.has(ctx.month)||state.ctx?.month!==ctx.month||state.ctx?.reviewEdition!==ctx.reviewEdition))state.selection.set(ctx.month,ctx.reviewPeriodStart);
   const version=sourceVersion(ctx.businessData),previousHint=state.sourceHints.get(ctx.month),sourceChanged=!!version&&((previousHint!==undefined&&version!==previousHint)||(currentCache(ctx).loaded&&version!==sourceVersion(currentCache(ctx).businessData)));if(version)state.sourceHints.set(ctx.month,version);
   if(state.ctx?.month!==ctx.month||(state.ctx&&state.ctx.host!==ctx.host)||sourceChanged)cancelAI();state.ctx=ctx;render(ctx);load(ctx,sourceChanged);startAutoRefresh();
  }
