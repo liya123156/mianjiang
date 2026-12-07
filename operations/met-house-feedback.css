@@ -19,3 +19,9 @@
 .met-feedback-summary { margin:18px 0; padding:16px 20px; border:1px solid #e8def0; background:#fcfaff; border-radius:14px; }
 .met-feedback-summary>summary { color:#8950b5; cursor:pointer; font-weight:600; }
 @media print { .met-feedback-scroll { overflow:visible; max-height:none; } .met-feedback-scroll table { min-width:0; } }
+
+.met-export-actions { display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; }
+.met-export-pair { display:inline-flex; align-items:stretch; }
+.met-export-pair .btn { white-space:nowrap; }
+.met-export-pair .btn:first-child { border-radius:8px 0 0 8px; }
+.met-export-pair .met-export-preview { border-radius:0 8px 8px 0; margin-left:-1px; padding-inline:12px; }

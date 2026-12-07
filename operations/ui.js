@@ -849,29 +849,32 @@ function metHouseTable(view){
   let table;try{table=metHouseData(view);}catch(e){return '<div class="ops-notice">'+E(e.message)+'</div>';}
   if(!table.rows.length)return '<div class="ops-notice"><b>当前范围暂无当月已面见房源</b><p>当前底表尚未登记本月面见，或当前筛选范围暂无仍在售房源。</p></div>'+metHouseQualitySummary(view);
   const summary=table.summary,doubleTag=summary.both?' · 双标签 '+summary.both+'套（已去重）':'';
-  return '<div class="table-box met-house-box"><div class="table-top"><div><h3 class="table-title">当月面见与正反馈 · '+E(view.name)+' · '+summary.total+'套</h3><p class="table-note">🌟门店TOP '+summary.storeTop+'套 · 户型TOP '+summary.unitTop+'套 · 非TOP '+summary.nonTop+'套'+doubleTag+'</p></div><div class="ops-actions"><button class="btn primary" type="button" data-ops="met-house-image">复制完整图片</button><button class="btn" type="button" data-ops="met-house-preview">预览图片</button></div></div><p class="met-feedback-note">同一房源一行，多次面见按时间对应呈现；面见的正反馈保留原文，计划及待办不视为已完成结果。</p><div class="table-scroll met-feedback-scroll">'+root.WBMetHouseFeedback.tableHtml(table)+'</div><div class="table-bottom"><span>已按门店、店组、分盘和房间号排序；同一房源按套去重</span><span>数据截至 '+E(table.asOf||'待同步')+'</span></div></div>'+metHouseQualitySummary(view);
+  return '<div class="table-box met-house-box"><div class="table-top"><div><h3 class="table-title">当月面见与正反馈 · '+E(view.name)+' · '+summary.total+'套</h3><p class="table-note">🌟门店TOP '+summary.storeTop+'套 · 户型TOP '+summary.unitTop+'套 · 非TOP '+summary.nonTop+'套'+doubleTag+'</p></div><div class="met-export-actions"><div class="met-export-pair" role="group" aria-label="带正反馈版"><button class="btn primary" type="button" data-ops="met-house-image">复制带正反馈版</button><button class="btn met-export-preview" type="button" data-ops="met-house-preview" aria-label="预览带正反馈版" title="预览带正反馈版">预览</button></div><div class="met-export-pair" role="group" aria-label="不带正反馈版"><button class="btn" type="button" data-ops="met-house-image-plain">复制不带正反馈版</button><button class="btn met-export-preview" type="button" data-ops="met-house-preview-plain" aria-label="预览不带正反馈版" title="预览不带正反馈版">预览</button></div></div></div><p class="met-feedback-note">同一房源一行，多次面见按时间对应呈现；面见的正反馈保留原文，计划及待办不视为已完成结果。</p><div class="table-scroll met-feedback-scroll">'+root.WBMetHouseFeedback.tableHtml(table)+'</div><div class="table-bottom"><span>已按门店、店组、分盘和房间号排序；同一房源按套去重</span><span>数据截至 '+E(table.asOf||'待同步')+'</span></div></div>'+metHouseQualitySummary(view);
 }
-function showMetHouseImage(blob,table){
+function metImageEdition(includeFeedback){return includeFeedback?'带正反馈版':'不带正反馈版';}
+function showMetHouseImage(blob,table,includeFeedback){
   if(state.metHouseImageUrl)URL.revokeObjectURL(state.metHouseImageUrl);
-  state.metHouseImageBlob=blob;state.metHouseImageUrl=URL.createObjectURL(blob);state.metHouseImageContext={member:C.member,month:currentMonth,scopeKey:viewKey(currentView),business:data(),sourceVersion:data()?.imports?.[0]?.created_at||''};
-  const canCopy=!!(navigator.clipboard?.write&&root.ClipboardItem);
-  dialog('<h2>当月面见与正反馈 · 完整图片</h2><p>房源明细、面见时间与反馈原文合成一张图；🌟标识门店TOP房源。</p><div class="ops-actions">'+(canCopy?'<button class="btn" type="button" data-ops="met-house-copy-image">复制整张图片</button>':'')+'<a class="btn primary" href="'+state.metHouseImageUrl+'" download="'+E(table.month+'_'+table.scopeName)+'_面见与正反馈.png">下载整张图片</a></div><img alt="'+E(table.scopeName)+'当月面见与正反馈完整图片" src="'+state.metHouseImageUrl+'" style="width:100%;margin:12px 0 22px">');
+  state.metHouseImageBlob=blob;state.metHouseImageUrl=URL.createObjectURL(blob);state.metHouseImageContext={member:C.member,month:currentMonth,scopeKey:viewKey(currentView),business:data(),sourceVersion:data()?.imports?.[0]?.created_at||'',includeFeedback};
+  const edition=metImageEdition(includeFeedback),title='当月面见房源 · '+edition,canCopy=!!(navigator.clipboard?.write&&root.ClipboardItem);
+  dialog('<h2>'+title+'</h2><p>'+ (includeFeedback?'包含房源明细、每次面见时间和对应的正反馈原文。':'仅包含房源明细和每次面见时间。')+'</p><div class="ops-actions">'+(canCopy?'<button class="btn" type="button" data-ops="met-house-copy-image">复制整张图片</button>':'')+'<a class="btn primary" href="'+state.metHouseImageUrl+'" download="'+E(table.month+'_'+table.scopeName+'_当月面见房源_'+edition+'.png')+'">下载整张图片</a></div><img alt="'+E(table.scopeName+' · '+title)+'" src="'+state.metHouseImageUrl+'" style="width:100%;margin:12px 0 22px">');
 }
 async function copyMetHousePreview(){
   const c=state.metHouseImageContext;
   if(!c||!state.metHouseImageBlob||!C.member||C.member!==c.member||currentMonth!==c.month||currentMode!=='daily'||viewKey(currentView)!==c.scopeKey||data()!==c.business||data()?.reader!==C.member||(data()?.imports?.[0]?.created_at||'')!==c.sourceVersion)throw Error('图片来源已变化，请关闭预览并重新生成');
-  try{await navigator.clipboard.write([new root.ClipboardItem({'image/png':state.metHouseImageBlob})]);notify('整张面见与正反馈图片已复制。');}catch{notify('浏览器未允许复制，请下载这张图片后发送。');}
+  try{await navigator.clipboard.write([new root.ClipboardItem({'image/png':state.metHouseImageBlob})]);notify('已复制'+metImageEdition(c.includeFeedback)+'图片。');}catch{notify('浏览器未允许复制，可下载当前版本的图片。');}
 }
-async function metHouseImage(preview=false){
+async function metHouseImage(options={}){
+  const {preview=false,includeFeedback=true}=typeof options==='boolean'?{preview:options}:options;
   if(state.metHouseImageBusy)throw Error('正在生成完整图片，请稍候');
-  const table=metHouseData(),member=C.member,month=currentMonth,scopeKey=viewKey(currentView),business=data(),sourceVersion=business.imports?.[0]?.created_at||'',buttons=[...document.querySelectorAll('[data-ops="met-house-image"],[data-ops="met-house-preview"]')];
+  const table=metHouseData(),member=C.member,month=currentMonth,scopeKey=viewKey(currentView),business=data(),sourceVersion=business.imports?.[0]?.created_at||'',buttons=[...document.querySelectorAll('.met-export-actions button')];
   if(!table.rows.length)throw Error('当前范围暂无当月已面见房源');
-  state.metHouseImageBusy=true;buttons.forEach(b=>b.disabled=true);notify('正在将房源、面见时间与反馈原文合成一张完整图片…');
+  const edition=metImageEdition(includeFeedback),assertCurrent=()=>{if(C.member!==member||currentMonth!==month||currentMode!=='daily'||viewKey(currentView)!==scopeKey||data()!==business||data()?.reader!==member||(data()?.imports?.[0]?.created_at||'')!==sourceVersion)throw Error('查看范围或底表已变化，请按当前内容重新生成图片');};
+  state.metHouseImageBusy=true;buttons.forEach(b=>b.disabled=true);notify('正在生成'+edition+'图片…');
   try{
-    const blob=await root.WBMetHouseFeedback.image(table);
-    if(C.member!==member||currentMonth!==month||currentMode!=='daily'||viewKey(currentView)!==scopeKey||data()!==business||data()?.reader!==member||(data()?.imports?.[0]?.created_at||'')!==sourceVersion)throw Error('查看范围或底表已变化，请按当前内容重新生成图片');
-    if(!preview&&navigator.clipboard?.write&&root.ClipboardItem&&isSecureContext){try{await navigator.clipboard.write([new root.ClipboardItem({'image/png':blob})]);notify('完整面见与正反馈图片已复制，全部内容在一张图中。');return;}catch{}}
-    showMetHouseImage(blob,table);notify('已生成一张完整图片，可复制或下载。');
+    const blob=await root.WBMetHouseFeedback.image(table,{includeFeedback});
+    assertCurrent();
+    if(!preview&&navigator.clipboard?.write&&root.ClipboardItem&&root.isSecureContext){try{await navigator.clipboard.write([new root.ClipboardItem({'image/png':blob})]);notify('已复制'+edition+'图片。');return;}catch{assertCurrent();}}
+    showMetHouseImage(blob,table,includeFeedback);notify(preview?'已打开'+edition+'预览。':'已生成'+edition+'图片，可在预览中复制或下载。');
   }finally{state.metHouseImageBusy=false;buttons.forEach(b=>{if(b.isConnected)b.disabled=false;});}
 }
 
@@ -931,7 +934,7 @@ async function metHouseImage(preview=false){
 
   block('daily-progress','面见及礼物进展',renderTable(progress),decemberGoalNote(view))+
   block('daily-unmet-top','本月未面见TOP房明细',(currentMonth==='2026-11'?`<div class="ops-notice"><strong>📌 重点提醒｜按组织分工推进邀约与面见</strong><p style="white-space:pre-line">${E(topRoleReminders)}</p><p>两类TOP分别展示，不能直接相加。同一房源同时属于两类TOP时，协调一次邀约与面见安排。</p></div>`:'')+unmetTopTable(view),'仅纳入本月仍在售、属于门店TOP或户型TOP且尚未面见的房源。')+
-  block('daily-met-houses','当月面见房源与正反馈',ownerApplicable?metHouseTable(view):'<div class="ops-notice">本店无在售房源，业主面见指标不适用。</div>','房源明细与面见反馈合并展示，复制为一张完整图片。')+
+  block('daily-met-houses','当月面见房源与正反馈',ownerApplicable?metHouseTable(view):'<div class="ops-notice">本店无在售房源，业主面见指标不适用。</div>','可复制带正反馈或不带正反馈的图片，两个版本均保留房源明细和面见时间。')+
   block('daily-message','公示话术',`<div class="block ops-panel"><textarea id="ops-message" class="ops-message" aria-label="当前范围推动话术">${E(message)}</textarea><div class="ops-actions"><button class="btn primary" data-ops="copy-message">复制话术</button></div>${currentMonth==='2026-11'?'<details class="ops-secondary"><summary>查看公示口径</summary><p class="ops-muted">公示口径：门店按本期确认的标杆与重点提醒名单展示，数据随底表更新；标杆展示全盘面见套数及面见率，重点提醒展示门店TOP面见套数。大区仅展示本区门店；店组按月度全盘面见率比较，首末保留并列，标杆月度面见至少5套。</p></details>':''}</div>`)+
   block('daily-package','公示资料包',publicationPanel(view))+
   block('daily-benchmark','全司在售业主面见标杆榜',companyBenchmarkPanel(),`按全司月度累计计算，门店TOP3、店组TOP5、个人TOP5；店组月度面见至少${M.groupBenchmarkMinimum}套入选。筛选大区或单店时榜单保持全司范围。`)+parkedRecords(view);
@@ -1525,7 +1528,7 @@ TOP重点房源
   if(action==='copy-quality'){await copyText(feedbackCopyText(),'当前页质量文字已复制');return;}
   if(action==='quality-topic'){const sel=qualitySelection();sel.filter.topic=b.dataset.topic;sel.filter.page=0;updateQualityPanel();return;}
   if(action==='quality-page'){const sel=qualitySelection();sel.filter.page+=Number(b.dataset.direction);updateQualityPanel();document.getElementById(currentMode==='review'?'review-quality':'daily-quality')?.scrollIntoView({behavior:'smooth'});return;}
-  if(action==='quality-image'){await qualityImage();return;}if(action==='unmet-top-image'){await unmetTopImage();return;}if(action==='met-house-image'||action==='met-house-preview'){await metHouseImage(action==='met-house-preview');return;}
+  if(action==='quality-image'){await qualityImage();return;}if(action==='unmet-top-image'){await unmetTopImage();return;}if(['met-house-image','met-house-image-plain','met-house-preview','met-house-preview-plain'].includes(action)){await metHouseImage({preview:action.startsWith('met-house-preview'),includeFeedback:!action.endsWith('-plain')});return;}
   if(action==='met-house-copy-image'){await copyMetHousePreview();return;}
   if(action==='copy-review'){const text=reviewTextWithNovember();if(!text)throw Error('复盘数据尚未加载，请点击“刷新进展”后重试');await copyText(text,'当前复盘已复制');return;}
   if(action==='archive-review'){const url=new URL(location.href);url.searchParams.set('review','archive');history.replaceState(null,'',url);root.render(currentView);return;}

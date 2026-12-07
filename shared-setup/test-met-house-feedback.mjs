@@ -39,4 +39,22 @@ const longText='原文保留。'.repeat(1200)+'末尾文字不截断';const long
 await assert.rejects(F.image(empty),/暂无当月/);
 const tooLong={...long,rows:[{...long.rows[0],events:[{...long.rows[0].events[0],feedback:'过长原文'.repeat(200000)}]}]};await assert.rejects(F.image(tooLong),/不会截断或拆图/);assert.equal(exported,2,'oversized content fails clearly without partial output');
 const undated=F.build({businessData:{...b,housing:[h('undated')],meetings:[e('undated','','undated-event','降50万')]},month:'2026-11',scope:{store}});assert.equal(undated.summary.eventCount,0);assert.equal(undated.summary.feedback,1);assert.equal(undated.summary.missing,0);assert.equal(undated.summary.pendingDateCount,1);assert.equal(undated.rows[0].events[0].date,'');assert.equal(undated.rows[0].validEvents.length,0);assert.match(F.tableHtml(undated),/时间待补（未计入有效日期次数）/);assert.match(F.tableHtml(undated),/降50万/);const undatedBlob=await F.image(undated);assert.ok(undatedBlob instanceof Blob);assert.ok(contexts.at(-1).calls.some(c=>c.type==='text'&&c.value.includes('降50万')));assert.equal(exported,3);
+// A plain PNG has eight actual columns, including every property's time history.
+const beforePlain=JSON.stringify(table);
+const plainBlob=await F.image(table,{includeFeedback:false}),plainDims=JSON.parse(await plainBlob.text());
+assert.equal(plainBlob.type,'image/png');assert.ok(plainDims.width<dims.width,'removed feedback area must not leave a blank column');
+const plainCalls=contexts.at(-1).calls,plainText=plainCalls.filter(c=>c.type==='text').map(c=>c.value),drawn=plainText.join('');
+for(const name of ['门店','店组','经理','维护人姓名','分盘','房间号','房源标签','面见时间','经理甲','维护人甲','测试楼盘','plain','pending','unit','dual','非TOP'])assert.ok(plainText.includes(name),name+' retained');
+for(const event of ['1. 2026-11-07 12:00','1. 2026-11-10 09:00','2. 2026-11-12 09:00','3. 时间待补','1. 2026-11-05 11:00'])assert.ok(drawn.includes(event),event+' retained');
+assert.doesNotMatch(drawn,/面见的正反馈|面见房源与正反馈|有反馈原文|本次未补充反馈原文|计划下周邀约|50万|原文完整保留|已反馈客户出价|面见人乙|不执行|无效日期不混入月时间线/);
+assert.equal(plainCalls.filter(c=>c.type==='star-point').length,20);
+assert.equal(JSON.stringify(table),beforePlain,'plain export must leave source and on-screen feedback intact');
+await assert.rejects(F.image(empty,{includeFeedback:false}),/暂无当月/);
+// Updating only the remarks, even far beyond the full PNG limit, cannot change the plain rendering.
+const tinyPlain=await F.image(long,{includeFeedback:false});const tinyDraw=JSON.stringify(contexts.at(-1).calls);
+const unchangedPlain=await F.image(tooLong,{includeFeedback:false});
+assert.equal(await tinyPlain.text(),await unchangedPlain.text());assert.equal(JSON.stringify(contexts.at(-1).calls),tinyDraw);
+const fullAfterPlain=await F.image(table,{includeFeedback:true});assert.equal(await fullAfterPlain.text(),await blob.text());
+assert.ok(contexts.at(-1).calls.filter(c=>c.type==='text').map(c=>c.value).join('').includes('原文完整保留'));
+console.log('PASS: dual PNGs preserve the same rows and event times; plain omits feedback from all drawn text, fits the retained columns, ignores huge remarks and leaves the original untouched.');
 console.log('PASS: manager/maintainer separation, scoped directory lookup and missing-manager fallback, merged monthly cohort, scoped one-house rows, original chronological feedback, intent preserved, matching event numbers, escaping, vector store-TOP stars, and one complete bounded PNG (mock canvas).');
