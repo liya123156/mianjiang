@@ -1545,7 +1545,7 @@ TOP重点房源
   // kept clean, so rebuilding the scope from the URL here would always reset a
   // region/store selection back to the company view after every async refresh.
   setCloudRegions();view=syncScope(view||currentView||viewFromUrl());currentView=view;
-  document.querySelectorAll('[data-view-mode]').forEach(button=>{button.hidden=isHistoryArchiveMonth(currentMonth)&&!['review','admin','expense'].includes(button.dataset.viewMode);});
+  document.querySelectorAll('[data-view-mode]').forEach(button=>{button.hidden=isHistoryArchiveMonth(currentMonth)&&!['review','admin','expense','handover'].includes(button.dataset.viewMode);});
   const reviewButton=document.querySelector('[data-view-mode="review"]');if(reviewButton)reviewButton.textContent=archiveMonth?'历史复盘':'周/月复盘';
   document.getElementById('report').hidden=false;document.getElementById('status').hidden=true;document.getElementById('scope-panel').hidden=archiveMonth||currentMode==='admin';document.getElementById('toolbar').hidden=currentMode==='expense';document.getElementById('word-download').hidden=true;
   document.getElementById('copy-progress-image').hidden=archiveMonth||!['daily','review'].includes(currentMode);document.getElementById('copy-progress-image').disabled=archiveMonth;document.getElementById('copy-report').hidden=archiveMonth;document.getElementById('copy-report').disabled=archiveMonth||!['daily','review'].includes(currentMode);document.getElementById('print-report').disabled=false;

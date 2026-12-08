@@ -133,6 +133,7 @@
 <link rel="stylesheet" href="operations/store-reviews.css?v=20261116-rate-review-01">
 <link rel="stylesheet" href="operations/company-week-plan.css?v=20261116-public-week-report-01">
 <link rel="stylesheet" href="operations/weekly-review.css?v=20261207-review-03">
+<link rel="stylesheet" href="operations/handover.css?v=20261208-owner-handover-01">
 </head>
 <body>
 <a class="skip" href="#content">跳到复盘正文</a>
@@ -155,7 +156,7 @@
   <div class="sidebar-foot">让目标持续在线<br>让每一次面见带来变化</div>
 </aside>
 <main class="main" id="content" tabindex="-1">
-  <div id="view-modes" class="view-modes" role="group" aria-label="工作台内容切换" hidden><button type="button" data-view-mode="plan" aria-pressed="false">项目规划</button><button type="button" data-view-mode="daily" aria-pressed="false">日常推动</button><button type="button" data-view-mode="review" aria-pressed="true">周/月复盘</button><button type="button" data-view-mode="expense" aria-pressed="false">费用核销</button><button type="button" data-view-mode="admin" aria-pressed="false">数据管理</button></div>
+  <div id="view-modes" class="view-modes" role="group" aria-label="工作台内容切换" hidden><button type="button" data-view-mode="plan" aria-pressed="false">项目规划</button><button type="button" data-view-mode="daily" aria-pressed="false">日常推动</button><button type="button" data-view-mode="review" aria-pressed="true">周/月复盘</button><button type="button" data-view-mode="expense" aria-pressed="false">费用核销</button><button type="button" data-view-mode="admin" aria-pressed="false">数据管理</button><button type="button" data-view-mode="handover" aria-pressed="false">项目运营与交接</button></div>
   <div class="toolbar" id="toolbar" hidden>
     <button class="btn" id="copy-link" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2"/></svg>复制分享链接</button>
     <button class="btn" id="copy-progress-image" type="button">复制图片</button>
@@ -180,7 +181,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <dialog id="image-dialog" class="image-dialog" aria-labelledby="image-dialog-title"><h2 id="image-dialog-title">面见及礼物进展图片</h2><p id="image-dialog-note">图片已生成，可下载或长按保存后分享。</p><div class="image-dialog-toolbar"><a class="btn primary" id="download-progress-image" href="#" download>下载图片</a><button class="btn" id="close-image-dialog" type="button">关闭</button></div><div class="image-dialog-preview"><img id="progress-image-preview" alt="当前月份与组织范围的完整面见及礼物进展表"></div></dialog>
 <script type="application/json" id="embedded-review">{"version":"20261026-r6","defaultMonth":"2026-10","years":[2026],"months":{"2026-10":{"meta":{"title":"10月在售业主面见复盘","cutoff":"系统数据截至2026年10月25日","week":"执行周期 10月27—31日","source_note":"数据来源：月度进展、面见及礼物底表、面见反馈明细；动作复盘来自10月26日BP复盘会","pace_note":"进度参考：10/25自然月时间进度80.65%，不替代正式周计划","month":"2026-10","updated_label":"10月26日更新"},"version":"20261026-r6","regions":[{"name":"花木大区","stores":["仁恒河滨城店","碧云店","御翠园店","浦东别墅旗舰店"]},{"name":"陆家嘴大区","stores":["星河湾店","陆家嘴金融中心店","陆家嘴旗舰店","陆家嘴滨江店","顶级豪宅部"]},{"name":"徐汇大区","stores":["嘉御庭公馆店","尚海湾店","徐汇滨江店"]},{"name":"滨江古北大区","stores":["融创滨江壹号院店","长宁古北店"]},{"name":"黄浦大区","stores":["黄浦滨江店","新天地一店","新天地二店","复兴香园店"]}],"views":{"company":{"scope":"company","role":"项目负责人","title":"10月在售业主面见复盘","name":"全司","region":null,"store":null,"kpis":[],"sections":[]}},"candidate_details":[],"word_url":null,"word_filename":""}}}</script>
-<script src="project-plan.js?v=20261207-review-03"></script>
+<script src="project-plan.js?v=20261208-owner-handover-01"></script>
 <script src="operations/december-targets.js?v=20261203-dec-goal-revision"></script>
 <script src="operations/december-plan.js?v=20261203-dec-goal-revision"></script>
 <script src="operations/cloud-config.js?v=20261027-11"></script>
@@ -190,6 +191,7 @@
 <script src="operations/xlsx-reader.js?v=20261027-11"></script>
 <script src="operations/expense-carry.js?v=20261204-expense-unified"></script>
 <script src="operations/cloud.js?v=20261204-expense-unified"></script>
+<script src="operations/handover.js?v=20261208-owner-handover-01"></script>
 <script src="operations/proof-paste.js?v=20261201-price"></script>
 <script src="operations/voice.js?v=20261027-11"></script>
 <script src="operations/scene.js?v=20261027-11"></script>
@@ -214,7 +216,7 @@
 <script src="operations/review-baseline-december.js?v=20261207-review-03"></script>
 <script src="operations/weekly-review-content.js?v=20261207-review-03"></script>
 <script src="operations/weekly-review.js?v=20261207-review-03"></script>
-<script src="operations/ui.js?v=20261208-company-publication-01"></script>
+<script src="operations/ui.js?v=20261208-owner-handover-01"></script>
 <script>
 'use strict';
 let progressImageUrl = '';
@@ -395,7 +397,7 @@ for (const month of Object.values(ARCHIVE.months)) {
 }
 let currentMonth = monthFromUrl(), DATA = ARCHIVE.months[currentMonth];
 let currentView, tableSerial = 0, toastTimer, candidateReturnScroll = null;
-let currentMode = isHistoryArchiveMonth(currentMonth) && modeFromUrl()!=='expense' ? 'review' : modeFromUrl();
+let currentMode = isHistoryArchiveMonth(currentMonth) && !['expense','handover'].includes(modeFromUrl()) ? 'review' : modeFromUrl();
 if (!DATA && typeof WBOperations!=='undefined' && WBOperations.isMode(currentMode)) DATA = WBOperations.emptyData(currentMonth);
 const tableModels = new Map();
 
@@ -415,12 +417,14 @@ function renderMonthControls() {
   document.getElementById('month-filter').innerHTML = MONTH_CATALOG.filter(([month]) => month.startsWith(year+'-')).map(([month,status]) => `<option value="${month}">${Number(month.slice(5))}月${status === '历史复盘' ? '' : `（${status}）`}</option>`).join('');
   document.getElementById('month-filter').value = currentMonth;
   document.getElementById('archive-note').textContent = isHistoryArchiveMonth(currentMonth) ? '历史月份按原复盘文件留存' : '按月留存目标、计划与结果';
-  document.getElementById('sidebar-period').textContent = monthLabel(currentMonth) + ' · ' + (isHistoryArchiveMonth(currentMonth) ? '历史复盘归档' : DATA ? '计划与复盘' : '资料待补充');
+  document.getElementById('sidebar-period').textContent = currentMode === 'handover' ? '负责人专属 · 项目运营与交接' : monthLabel(currentMonth) + ' · ' + (isHistoryArchiveMonth(currentMonth) ? '历史复盘归档' : DATA ? '计划与复盘' : '资料待补充');
+  document.querySelector('.archive-panel').hidden = currentMode === 'handover';
 }
 function selectMonth(month) {
   if (!validMonth(month)) return;
+  const keepHandover = currentMode === 'handover';
   const keepMode = typeof WBOperations!=='undefined' && WBOperations.isMode(currentMode);
-  currentMonth = month; DATA = ARCHIVE.months[month]; currentMode = isHistoryArchiveMonth(month) && currentMode!=='expense' ? 'review' : keepMode ? currentMode : DATA?.planOnly ? 'plan' : 'review';
+  currentMonth = month; DATA = ARCHIVE.months[month]; currentMode = keepHandover ? 'handover' : isHistoryArchiveMonth(month) && currentMode!=='expense' ? 'review' : keepMode ? currentMode : DATA?.planOnly ? 'plan' : 'review';
   if (!DATA && keepMode) DATA = WBOperations.emptyData(month);
   const url = new URL(location.href); url.search = ''; url.hash = ''; history.replaceState(null,'',url);
   renderMonthControls(); DATA ? render(viewFromUrl()) : renderEmptyMonth();
@@ -660,8 +664,17 @@ async function copyText(text, success) {
     notify(success);
   } catch { notify('浏览器未允许复制，请使用浏览器菜单复制'); }
 }
+function workbenchHistoryState(view = currentView) {
+  return {...history.state, workbench: {month: currentMonth, mode: currentMode, region: view?.region || '', store: view?.scope === 'store' ? (view.store || view.name || '') : ''}};
+}
 function updateUrl(view, preserveCandidates = false) {
   const url = new URL(location.href);
+  if (currentMode === 'handover') {
+    const chapter = /^#handover-[a-z0-9-]+$/.test(url.hash) ? url.hash : '';
+    url.search = ''; url.searchParams.set('tab','handover'); url.hash = chapter;
+    history.replaceState(workbenchHistoryState(view),'',url);
+    return;
+  }
   const candidate = preserveCandidates ? url.searchParams.get('candidates') : '';
   const candidateGroup = preserveCandidates ? url.searchParams.get('candidateGroup') : '';
   const legacyWeek = /^#dec-week-([1-5])$/.exec(url.hash);
@@ -690,9 +703,32 @@ function updateUrl(view, preserveCandidates = false) {
     if (currentMode === 'plan') url.hash = planChapter;
   }
   if (candidate) { url.searchParams.set('candidates',candidate); if(candidateGroup) url.searchParams.set('candidateGroup',candidateGroup); url.hash='candidate-detail'; }
-  history.replaceState(null,'',url);
+  history.replaceState(workbenchHistoryState(view),'',url);
+}
+function renderHandover() {
+  hideCandidatePage();
+  tableModels.clear();
+  window.WBCompanyWeekPlan?.detach?.();
+  updateUrl(null);
+  renderMonthControls();
+  renderModeControls();
+  document.title = '项目运营与交接｜面见项目工作台';
+  document.getElementById('report').hidden = false;
+  document.getElementById('status').hidden = true;
+  document.getElementById('scope-panel').hidden = true;
+  document.getElementById('toolbar').hidden = false;
+  const syncAccess = () => {
+    if (currentMode !== 'handover') return;
+    document.getElementById('copy-report').disabled = !window.WBHandover?.canRead;
+    document.getElementById('print-report').disabled = !window.WBHandover?.canRead;
+    highlight();
+  };
+  syncAccess();
+  window.WBHandover.render({report:document.getElementById('report'),nav:document.getElementById('nav'),month:currentMonth,onReady:syncAccess});
 }
 function render(view, syncUrl = false) {
+  if (currentMode === 'handover') { renderHandover(); return; }
+  window.WBHandover?.detach?.();
   if (!view) return;
   updateUrl(view,!syncUrl); hideCandidatePage();
   if (typeof WBOperations!=='undefined' && WBOperations.isMode(currentMode)) { renderModeControls(); WBOperations.render(view); return; }
@@ -729,6 +765,8 @@ function renderReview(view, syncUrl = false) {
   highlight();
 }
 function renderEmptyMonth() {
+  if (currentMode === 'handover') { renderHandover(); return; }
+  window.WBHandover?.detach?.();
   hideCandidatePage();
   renderModeControls();
   currentView = null; tableModels.clear();
@@ -769,6 +807,12 @@ function attachEvents() {
   document.getElementById('reset-filter').addEventListener('click',() => render(DATA.views.company,true));
   document.getElementById('copy-link').addEventListener('click',() => {
     const url = new URL(location.origin + location.pathname);
+    if (currentMode === 'handover') {
+      url.searchParams.set('tab','handover');
+      if (/^#handover-[a-z0-9-]+$/.test(location.hash)) url.hash = location.hash;
+      copyText(url.href,'交接页面链接已复制，查看正文仍需负责人密码');
+      return;
+    }
     url.searchParams.set('month',currentMonth);
     url.searchParams.set('tab',currentMode);
     if (currentView?.region) url.searchParams.set('region',currentView.region);
@@ -783,12 +827,19 @@ function attachEvents() {
   document.getElementById('copy-progress-image').addEventListener('click',copyProgressImage);
   document.getElementById('close-image-dialog').addEventListener('click',()=>document.getElementById('image-dialog').close());
   document.getElementById('copy-report').addEventListener('click',() => {
+    if (currentMode === 'handover') {
+      if (!window.WBHandover?.canRead) return;
+      copyText(window.WBHandover.text(),'完整交接正文已复制');
+      return;
+    }
     const reviewText = currentMode === 'review' && typeof WBOperations !== 'undefined' && typeof WBOperations.reviewText === 'function' ? WBOperations.reviewText() : '';
     const text = currentMode === 'plan' ? exportProjectText() : currentMode === 'daily' ? document.getElementById('ops-message')?.value || '' : currentMode === 'review' ? reviewText : exportText(currentView);
     if (!text) { notify('复盘数据尚未加载，请点击“刷新进展”后重试'); return; }
     copyText(text,currentMode === 'plan' ? '当前计划已复制' : currentMode === 'daily' ? '推动话术已复制' : '当前复盘已复制');
   });
-  document.getElementById('print-report').addEventListener('click',() => window.print());
+  document.getElementById('print-report').addEventListener('click',() => {
+    if (currentMode !== 'handover' || window.WBHandover?.canRead) window.print();
+  });
   document.getElementById('report').addEventListener('change',e => {
     if (e.target.id === 'dec-week-filter') window.WBDecemberPlan.selectWeek(e.target.value);
   });
@@ -812,7 +863,15 @@ function attachEvents() {
   addEventListener('beforeprint',() => { previousPrintState = [...tableModels].map(([id,s]) => [id,s.expanded]); for (const [id,s] of tableModels) { s.expanded = true; refreshTable(id); } closedDetails = [...document.querySelectorAll('details:not([open])')]; closedDetails.forEach(d => { d.open = true; }); });
   addEventListener('afterprint',() => { for (const [id,expanded] of previousPrintState) { const s = tableModels.get(id); if (s) { s.expanded = expanded; refreshTable(id); } } closedDetails.forEach(d => { d.open = false; }); });
   let pending = false; addEventListener('scroll',() => { if (!pending) { pending = true; requestAnimationFrame(() => { highlight(); pending = false; }); } },{passive:true});
-  addEventListener('resize',highlight,{passive:true}); addEventListener('popstate',() => {
+  addEventListener('resize',highlight,{passive:true}); addEventListener('popstate',event => {
+    const saved = event.state?.workbench;
+    if (saved && (saved.mode === 'handover' || currentMode === 'handover') && validMonth(saved.month) && ['plan','daily','review','expense','admin','handover'].includes(saved.mode)) {
+      currentMonth = saved.month; currentMode = saved.mode; DATA = ARCHIVE.months[currentMonth];
+      if (!DATA && typeof WBOperations !== 'undefined' && WBOperations.isMode(currentMode)) DATA = WBOperations.emptyData(currentMonth);
+      renderMonthControls();
+      DATA ? render(resolveView(saved.region,saved.store)) : renderEmptyMonth();
+      return;
+    }
     if (!location.search && currentMonth==='2026-12' && currentMode==='review' && document.getElementById('review-week-filter')?.value !== window.WBWeeklyReview?.selected()) { render(currentView); return; }
     // The canonical workbench URL is intentionally clean. Chapter links only
     // change its fragment, so keep the current month, module and scope instead

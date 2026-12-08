@@ -742,21 +742,31 @@ function applyProjectPlans(archive) {
 function planAvailable() { return ['2026-10','2026-11','2026-12'].includes(currentMonth); }
 function modeFromUrl() {
   const requested = new URLSearchParams(location.search).get('tab');
-  if (['daily','expense','admin'].includes(requested)) return requested;
+  if (['daily','expense','admin','handover'].includes(requested)) return requested;
   if (currentMonth==='2026-12' && !requested) return 'review';
   return requested === 'plan' && planAvailable() ? 'plan' : requested === 'review' ? 'review' : DATA?.planOnly ? 'plan' : ['#goals','#quality','#organizations','#week','#candidate-detail','#results'].includes(location.hash) ? 'review' : 'daily';
 }
 function renderModeControls() {
-  const root = document.getElementById('view-modes'); root.hidden = !DATA;
+  const root = document.getElementById('view-modes'); root.hidden = false;
+  const handover = currentMode === 'handover';
+  document.querySelector('.archive-panel').hidden = handover;
+  document.getElementById('copy-report').hidden = handover;
+  document.getElementById('print-report').hidden = handover;
+  if (handover) document.getElementById('word-download').hidden = true;
   root.querySelectorAll('[data-view-mode]').forEach(b => {
     b.setAttribute('aria-pressed',String(b.dataset.viewMode === currentMode));
+    b.hidden = isHistoryArchiveMonth(currentMonth) && !['review','admin','expense','handover'].includes(b.dataset.viewMode);
     b.disabled = b.dataset.viewMode === 'plan' && !planAvailable();
   });
-  document.getElementById('copy-report').textContent = currentMode === 'plan' ? '复制当前计划' : currentMode === 'daily' ? '复制推动话术' : '复制当前复盘';
+  document.getElementById('copy-report').textContent = handover ? '复制完整交接正文' : currentMode === 'plan' ? '复制当前计划' : currentMode === 'daily' ? '复制推动话术' : '复制当前复盘';
   document.getElementById('copy-progress-image').hidden = !['daily','review'].includes(currentMode) || (!!DATA?.planOnly && currentMode==='review');
-  document.querySelector('.nav-label').textContent = 'CONTENTS / '+({plan:'项目规划',review:'结果复盘',daily:'日常推动',expense:'费用核销',admin:'数据管理'}[currentMode]||'项目工作台');
+  document.querySelector('.nav-label').textContent = 'CONTENTS / '+({plan:'项目规划',review:'结果复盘',daily:'日常推动',expense:'费用核销',admin:'数据管理',handover:'项目运营与交接'}[currentMode]||'项目工作台');
 }
 function setViewMode(mode) {
+  if (!['plan','daily','review','expense','admin','handover'].includes(mode)) return;
+  const previousMode = currentMode;
+  const handoverTransition = previousMode !== mode && (previousMode === 'handover' || mode === 'handover');
+  if (handoverTransition) history.replaceState(workbenchHistoryState(),'',location.href);
   // Capture the scope before replacing DATA. Operational views add live
   // sections to currentView, so object-key lookups after DATA replacement are
   // less reliable than resolving from the explicit region/store values.
@@ -764,7 +774,10 @@ function setViewMode(mode) {
   const selectedStore = document.getElementById('store-filter')?.value || (currentView?.scope === 'store' ? (currentView.store || currentView.name || '') : '');
   currentMode = mode;
   DATA = ARCHIVE.months[currentMonth] || (typeof WBOperations!=='undefined' && WBOperations.isMode(mode) ? WBOperations.emptyData(currentMonth) : undefined);
-  const url = new URL(location.href); url.search = ''; url.hash = ''; history.replaceState(null,'',url);
+  const url = new URL(location.href); url.search = ''; url.hash = '';
+  if (handoverTransition) history.pushState(workbenchHistoryState(),'',url);
+  else history.replaceState(null,'',url);
+  renderMonthControls();
   // Preserve the currently selected organization when switching modules. The
   // canonical URL stays clean; scope lives in the current page session.
   const selected = !DATA ? null : selectedStore ? {
@@ -772,7 +785,7 @@ function setViewMode(mode) {
   } : selectedRegion ? {
     scope:'region',role:'大区总',name:selectedRegion,region:selectedRegion,store:null,sections:[],kpis:[],title:selectedRegion
   } : DATA.views.company;
-  DATA ? render(selected,true) : renderEmptyMonth(); window.scrollTo({top:0,behavior:'smooth'});
+  currentMode === 'handover' ? render(null,true) : DATA ? render(selected,true) : renderEmptyMonth(); window.scrollTo({top:0,behavior:'smooth'});
 }
 function syncPlanScope(view) {
   document.getElementById('region-filter').innerHTML = '<option value="">全司 · 全部大区</option>'+DATA.regions.map(r=>`<option value="${esc(r.name)}">${esc(r.name)}</option>`).join('');
