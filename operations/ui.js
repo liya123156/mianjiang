@@ -1004,21 +1004,44 @@ async function metHouseImage(options={}){
   return [`${view.scope==='company'?'各位梦想合伙人':'各位战友'}，大家好☀️`,`🍁 11月感恩月｜${view.name}面见进展\n${cutoff}`,`🎯 本月目标与进展\n${ownerProgress}`,...(owner?[`🏅 标杆${view.scope==='region'?'门店与店组':view.scope==='store'?'店组':'门店'}\n${lines('best')}`,`⚠️ 重点提醒${view.scope==='region'?'门店与店组':view.scope==='store'?'店组':'门店｜门店TOP面见率偏低'}\n${lines('low')}`,`🔎 面见质量\n${novemberQualityMessage(qualityData(view))}`,...(['company','region'].includes(view.scope)?[accompanimentMessage(m)]:[]),attachments]:[]),novemberAnnouncementClosing].filter(Boolean).join('\n\n');
  }
  const decemberClosing='梦想冲刺月，走出去多面见｜用深度服务帮助业主更快决策，实现资产变现💪';
- function decemberCompanyMessage(m,goal,cutoff){
+ async function loadPublicationWeekPlans(month){
+  if(month!=='2026-12'||typeof C.publicCompanyWeekPlans!=='function')return [];
+  try{const result=await C.publicCompanyWeekPlans('load',{month});if(result?.month&&result.month!==month)return [];return (result?.items||[]).filter(row=>row.payload?.recordType==='company-week-plan');}catch{return [];}
+ }
+ function publicationWeekPlan(month,today){
+  const d=data(),saved=[...(d?.companyWeekPlans||[]),...(d?.items||[]),...(root.WBCompanyWeekPlan?.state?.cache?.get(month)?.items||[])];
+  return saved.filter(row=>{const p=row.payload;return p?.recordType==='company-week-plan'&&p.periodStart?.slice(0,7)===month&&/^\d{4}-\d{2}-\d{2}$/.test(p.periodStart)&&/^\d{4}-\d{2}-\d{2}$/.test(p.periodEnd)&&p.periodStart<=today&&today<=p.periodEnd;}).sort((a,b)=>(Date.parse(b.updated_at)||0)-(Date.parse(a.updated_at)||0))[0]?.payload||null;
+ }
+ function decemberCompanyMessage(m,goal,cutoff,progress){
   const date=String(cutoff).match(/2026(?:-|年)(\d{1,2})(?:-|月)(\d{1,2})/);
   const dateLabel=date?'截至'+Number(date[1])+'月'+Number(date[2])+'日，':'';
-  const stores=decemberAllocation()?.stores||[];
+  const asOf=date?'2026-'+date[1].padStart(2,'0')+'-'+date[2].padStart(2,'0'):'',today=chinaToday(),review=root.WBWeeklyReviewContent||{},stores=decemberAllocation()?.stores||[];
+  const count=value=>value!==null&&value!==undefined&&value!==''&&Number.isSafeInteger(Number(value))&&Number(value)>=0?Number(value):null;
+  const dayLabel=value=>/^\d{4}-\d{2}-\d{2}$/.test(value||'')?Number(value.slice(5,7))+'月'+Number(value.slice(8,10))+'日':'';
   const topTotal=key=>stores.length&&stores.every(row=>Number.isInteger(row[key]))?stores.reduce((sum,row)=>sum+row[key],0)+'套':'待确认';
+  const quality=qualityData({scope:'company',name:'全司',region:'',store:''});
+  const qualityKnown=quality&&!quality.pending&&(quality.summary?.total===m.met||dayLabel(quality.asOf)&&quality.asOf!==asOf&&quality.summary?.total>0),topics=qualityKnown?quality.summary?.topics:null;
+  const topicAmount=key=>count(topics?.[key])===null?'待同步':count(topics[key])+'套';
+  const qualityDate=qualityKnown&&dayLabel(quality.asOf)&&quality.asOf!==asOf?'（截至'+dayLabel(quality.asOf)+'）':'';
+  const report=review.reportReview,reportMonth=count(report?.stats?.find(row=>row.label==='12月登记送出')?.value),reportTotal=count(report?.stats?.find(row=>row.label==='累计登记送出')?.value);
+  const reportPeriod=today>=review.periodStart&&today<=review.periodEnd?'上周':dayLabel(review.reviewedPeriodStart)+'—'+dayLabel(report?.cutoff);
+  const reportLine=reportMonth!==null&&reportTotal!==null&&dayLabel(report?.cutoff)?`城市报告｜${reportPeriod}送出${reportMonth}份，截至${dayLabel(report.cutoff)}累计送出${reportTotal}份（含客户业主）`:'城市报告｜送出数据待同步';
+  const storeRows=(progress?.rows||[]).filter(row=>row._level==='store'&&row._ownerApplicable!==false&&Number(row.stock)>0);
+  const benchmarks=(review.benchmark||[]).map(selected=>storeRows.find(row=>canonicalStore(row.store)===canonicalStore(selected.store))).filter(Boolean);
+  const benchmarkLine=benchmarks.length?'👍标杆门店：'+benchmarks.map(row=>row.store+'面见'+row.met+'套，面见率'+row.met_rate).join('；'):'';
+  const zeroStores=storeRows.filter(row=>row.met===0),reminderLine=zeroStores.length?'💣重点提醒：'+zeroStores.map(row=>row.store+'0面见').join('、'):'';
+  const week=publicationWeekPlan(currentMonth,today),weeklyTarget=count(week?.target),baseline=count(week?.calculation?.monthlyMet);
+  const weekHeading=weeklyTarget!==null&&baseline!==null?`🚩 本周目标｜净增${weeklyTarget}套，周末月累计达到${baseline+weeklyTarget}套`:'🚩 本周目标｜待确认';
+  const training=today==='2026-12-08'?'今天会将未完成通关的人员名单发给各位店总，请做好组织安排，跟进补通关':'请各位店总根据未完成通关的人员名单做好组织安排，跟进补通关';
   return [
    '各位梦想合伙人，大家上午好☀️',
-   '💜 11月感恩月，我们共面见了255位在售业主，累计389次，其中92位业主，我们见了不止一次👍持续面见，让业主更了解我们、更熟悉我们，也让我们更清楚业主的出售计划和真实想法，能结合市场变化和客户反馈，给业主更有针对性的出售建议',
-   `🎯 12月是梦想冲刺月\n1️⃣全盘面见目标｜${goal==null?'待确认':goal+'套'}，目标覆盖率${m.target_rate||'待确认'}\n2️⃣门店TOP面见目标｜覆盖率至少50%，各店目标合计${topTotal('storeTopTarget')}\n3️⃣户型TOP面见目标｜覆盖率至少40%，各店目标合计${topTotal('unitTopTarget')}`,
-   `📊 ${dateLabel}上海全司面见进展`,
-   `全盘在售｜已面见${m.met}套，累计${meetingValue(m)}次\n门店TOP｜已面见${m.store_top_met}套，覆盖率${m.store_top_rate}\n户型TOP｜已面见${m.unit_top_met}套，覆盖率${m.unit_top_rate}`,
-   '🤝 本月优先面见离成交最近的重点房源业主，按分工一起推进\n1️⃣ 店总亲自邀约、面见门店TOP业主\n2️⃣ 店经理亲自邀约、面见户型TOP业主\n3️⃣ 伙伴负责全盘业主的邀约和维护',
-   '👇 各店本月进度如下\n🎄 去见业主时，记得带好《向上向前》城市报告和一份用心准备的冬日伴手礼，用专业讲清业主关心的市场变化，也用这次拜访延续一年来积累的信任。',
-   decemberClosing
-  ].join('\n\n');
+   `🚩 12月梦想冲刺月目标\n1️⃣ 全盘面见目标｜${goal==null?'待确认':goal+'套'}，目标覆盖率${m.target_rate||'待确认'}\n2️⃣ 门店TOP目标｜${topTotal('storeTopTarget')}，目标覆盖率50%\n3️⃣ 户型TOP目标｜${topTotal('unitTopTarget')}，目标覆盖率40%`,
+   `🚩 ${dateLabel}上海全司面见进展\n全盘在售｜已面见${m.met}套，累计${meetingValue(m)}次\n门店TOP｜已面见${m.store_top_met}套，覆盖率${m.store_top_rate}\n户型TOP｜已面见${m.unit_top_met}套，覆盖率${m.unit_top_rate}\n面见收获｜明确价格或底价${topicAmount('P')}，了解出售动机${topicAmount('M')}${qualityDate}\n${reportLine}`,
+   [benchmarkLine,reminderLine].filter(Boolean).join('\n'),
+   weekHeading+'\n🤝 优先面见离成交最近的重点房源业主，按分工推进\n1️⃣ 店总亲自邀约、面见门店TOP业主\n2️⃣ 店经理亲自邀约、面见户型TOP业主\n3️⃣ 伙伴负责全盘业主的邀约和维护',
+   '🚩 城市报告通关提醒\n'+training+'\n通过学习和通关提升专业讲解能力，更好地服务客户和业主',
+   '12月梦想冲刺，主动邀约、深入面见，用专业与用心服务好每一位顾客💪'
+  ].filter(Boolean).join('\n\n');
  }
  function decemberScopeQuality(view,met){
   if(met===0)return '本月暂无面见记录';
@@ -1072,7 +1095,7 @@ async function metHouseImage(options={}){
   return parts.join('\n\n');
  }
  function makeMessage(view,progress,m,goal,cutoff,risks,praises){
-  if(currentMonth==='2026-12'&&view.scope==='company')return decemberCompanyMessage(m,goal,cutoff);
+  if(currentMonth==='2026-12'&&view.scope==='company')return decemberCompanyMessage(m,goal,cutoff,progress);
   if(currentMonth==='2026-12'&&['region','store'].includes(view.scope))return decemberScopeMessage(view,progress,m,goal,cutoff);
   if(currentMonth==='2026-11')return novemberMessage(view,progress,m,goal,cutoff,praises);const name=view.name,month=Number(currentMonth.slice(5)),gap=goal==null?'待确认':Math.max(0,goal-m.met),detailLevel=view.scope==='region'?'store':view.scope==='store'?'group':'region',detailRows=progress.rows.filter(r=>r._level===detailLevel);const groupText=detailRows.map(r=>{const label=detailLevel==='store'?r.store:detailLevel==='group'?r.group:r.region;return `${label}：全盘${r.met}套（${r.met_rate}）｜门店TOP ${r.store_top_met}套（${r.store_top_rate}）｜户型TOP ${r.unit_top_met}套（${r.unit_top_rate}）`;}).join('\n');const scene=sceneRaw(view),analysis=sceneAnalysis(view);
   const qt=qualityData(view);const publicRisks=risks.filter(t=>!String(t).includes('结合实际')).slice(0,5);const topText=`
@@ -1106,6 +1129,7 @@ TOP重点房源
   const assertCurrent=()=>{if(C.member!==reader||data()!==d||currentMonth!==month||d.imports[0]!==source||source.as_of!==sourceDate||source.created_at!==sourceVersion||state.loading||state.savingSendConfig||(d.sendConfigItem?.updated_at||'')!==configUpdatedAt||(pilot||C.project)&&JSON.stringify(sendConfig())!==configVersion)throw Error('账号、月份、共享数据或试行群配置已变化，请刷新后重新生成');};
   state.exporting=true;
   try{
+   if(allScopes&&month==='2026-12'){const plans=await loadPublicationWeekPlans(month);assertCurrent();d.companyWeekPlans=plans;}
    const benchmark=C.project?companyBenchmarkData():null,benchmarkImage=benchmark?await root.WBCompanyBenchmark.image(benchmark):null;assertCurrent();
    const preparedAt=new Date().toISOString(),asOf=source.as_of,allQuality=Q.records(d.housing,d.meetings,d.items,month,asOf),byId=new Map(allQuality.map(r=>[r.houseId,r])),files=[],manifest={schemaVersion:2,month,asOf,sourceVersion:source.created_at,preparedAt,status:'prepared',pilot,stores:[]},monthlyGoals=goals();
    for(const [index,store] of stores.entries()){
@@ -1166,6 +1190,7 @@ TOP重点房源
   const assertCurrent=()=>{if(C.member!==reader||data()!==d||d.reader!==reader||currentMonth!==month||d.imports[0]!==source||source.as_of!==sourceDate||source.created_at!==sourceVersion||state.loading)throw Error('账号、月份或共享数据已变化，请刷新后重新生成');};
   state.exporting=true;
   try{
+   if(view.scope==='company'&&month==='2026-12'){const plans=await loadPublicationWeekPlans(month);assertCurrent();d.companyWeekPlans=plans;}
    const exportView={scope:view.scope,name:view.name,region:view.scope==='region'?view.region:''},progress=rankProgress(M.table(d.housing,exportView,goals(),month,d.meetings||[],customerOptions(d)),d),levels=view.scope==='company'?['company','region','store']:['region','store','group'];
    progress.rows=progress.rows.filter(row=>levels.includes(row._level));
    const metric=progress.rows.find(row=>row._level===view.scope);if(!metric)throw Error('当前范围进展数据不完整，请刷新后重试');
@@ -1542,7 +1567,7 @@ TOP重点房源
   }else root.WBCompanyWeekPlan?.detach?.();
   if(C.configured&&!data()&&!state.loading&&!state.error)refresh();
  }
- async function refresh(){if(!C.configured)return;const month=currentMonth,memberAtStart=C.member,viewAtStart=currentView,serial=state.refreshSerial[month]=(state.refreshSerial[month]||0)+1;state.loading=true;state.error='';try{const loaded=await C.load(month);if(C.member!==memberAtStart||state.refreshSerial[month]!==serial)return;const committed=state.goalCommits[month];if(committed?.reader===memberAtStart)applyGoalCommit(loaded,committed.item);loaded.reader=memberAtStart;state.cache[month]=loaded;await publishQuality(loaded,month);}catch(e){if(C.member===memberAtStart&&state.refreshSerial[month]===serial)state.error=e.message;}finally{if(C.member!==memberAtStart||state.refreshSerial[month]!==serial)return;state.loading=false;
+ async function refresh(){if(!C.configured)return;const month=currentMonth,memberAtStart=C.member,viewAtStart=currentView,serial=state.refreshSerial[month]=(state.refreshSerial[month]||0)+1;state.loading=true;state.error='';try{const [loaded,plans]=await Promise.all([C.load(month),loadPublicationWeekPlans(month)]);if(C.member!==memberAtStart||state.refreshSerial[month]!==serial)return;const committed=state.goalCommits[month];if(committed?.reader===memberAtStart)applyGoalCommit(loaded,committed.item);loaded.companyWeekPlans=plans;loaded.reader=memberAtStart;state.cache[month]=loaded;await publishQuality(loaded,month);}catch(e){if(C.member===memberAtStart&&state.refreshSerial[month]===serial)state.error=e.message;}finally{if(C.member!==memberAtStart||state.refreshSerial[month]!==serial)return;state.loading=false;
   // A refresh can finish after the visitor has changed the filters. Always use
   // the newest in-page selection; viewAtStart is only a fallback.
   if(currentMonth===month){if(isMode(currentMode))render(currentView||viewAtStart||viewFromUrl());else if(currentMode==='plan'&&typeof root.renderProject==='function')root.renderProject(currentView||viewAtStart||viewFromUrl());}}}
@@ -1680,6 +1705,7 @@ TOP重点房源
  document.addEventListener('change',event=>{if(event.target.id==='review-week-filter'&&currentMonth==='2026-12'&&currentMode==='review'){root.WBWeeklyReview.select(event.target.value);render(currentView);}});
  root.WBOperations={isMode,emptyData,render,boot,refresh,decemberTargetRows,decemberCompanyTarget,ensurePlanningTargets,saveMonthlyGoals,goalRatePreview,updateGoalRatePreview,ledgerText,reviewMonthlyRate,reviewOrganizationRank,reviewRegionAnalysis,reviewRankSets,reviewPracticeEdition,reviewApprovedPractice,reviewHighlightSets,reviewSingleTone,reviewGroupSets,reviewGroupAnalysisText,reviewHighlightsHtml,reviewContext,reviewSavedMeetingRecord,reviewSavedNotesText,reviewReportSections,reviewScopedReportField,reviewCloudForHighlights,financePersonRows,expensePayerLabel,updateExpensePeople,reviewText:reviewTextWithNovember,qualityText,novemberTargets,buildSendPackage,buildPublicationPackage,saveSendConfig,projectSendConfig,novemberMessage,novemberRankedSelection,metHouseData,metHouseTable,metHouseImage,copyMetHousePreview,companyBenchmarkData,companyBenchmarkPanel,companyBenchmarkImage,copyBenchmarkPreview,state};
 })(window);
+
 
 
 
