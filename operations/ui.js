@@ -1004,6 +1004,18 @@ async function metHouseImage(options={}){
   return [`${view.scope==='company'?'各位梦想合伙人':'各位战友'}，大家好☀️`,`🍁 11月感恩月｜${view.name}面见进展\n${cutoff}`,`🎯 本月目标与进展\n${ownerProgress}`,...(owner?[`🏅 标杆${view.scope==='region'?'门店与店组':view.scope==='store'?'店组':'门店'}\n${lines('best')}`,`⚠️ 重点提醒${view.scope==='region'?'门店与店组':view.scope==='store'?'店组':'门店｜门店TOP面见率偏低'}\n${lines('low')}`,`🔎 面见质量\n${novemberQualityMessage(qualityData(view))}`,...(['company','region'].includes(view.scope)?[accompanimentMessage(m)]:[]),attachments]:[]),novemberAnnouncementClosing].filter(Boolean).join('\n\n');
  }
  const decemberClosing='梦想冲刺月，走出去多面见｜用深度服务帮助业主更快决策，实现资产变现💪';
+ // Company spotlight: the two explicitly recognized benchmark stores use live monthly figures.
+ const decemberBenchmarkStores=Object.freeze(['黄浦滨江店','复兴香园店']);
+ // Low-progress stores: competition rank for meeting volume plus competition rank for
+ // whole-inventory meeting coverage, with equal weight. Restrict to the 18 owner stores.
+ function decemberBottomStores(rows,limit=3){
+  const eligible=(rows||[]).filter(row=>Number.isInteger(row.met)&&reviewMonthlyRate(row)!==null);
+  const volumeRank=row=>1+eligible.filter(other=>other.met>row.met).length;
+  const coverageRank=row=>1+eligible.filter(other=>reviewMonthlyRate(other)>reviewMonthlyRate(row)).length;
+  return eligible.map(row=>({...row,combinedRank:volumeRank(row)+coverageRank(row)}))
+    .sort((a,b)=>b.combinedRank-a.combinedRank||a.met-b.met||reviewMonthlyRate(a)-reviewMonthlyRate(b)||M.compareStore(a.store,b.store))
+    .slice(0,limit);
+ }
  async function loadPublicationWeekPlans(month){
   if(month!=='2026-12'||typeof C.publicCompanyWeekPlans!=='function')return [];
   try{const result=await C.publicCompanyWeekPlans('load',{month});if(result?.month&&result.month!==month)return [];return (result?.items||[]).filter(row=>row.payload?.recordType==='company-week-plan');}catch{return [];}
@@ -1015,7 +1027,7 @@ async function metHouseImage(options={}){
  function decemberCompanyMessage(m,goal,cutoff,progress){
   const date=String(cutoff).match(/2026(?:-|年)(\d{1,2})(?:-|月)(\d{1,2})/);
   const dateLabel=date?'截至'+Number(date[1])+'月'+Number(date[2])+'日，':'';
-  const asOf=date?'2026-'+date[1].padStart(2,'0')+'-'+date[2].padStart(2,'0'):'',today=chinaToday(),review=root.WBWeeklyReviewContent||{},stores=decemberAllocation()?.stores||[];
+  const asOf=date?'2026-'+date[1].padStart(2,'0')+'-'+date[2].padStart(2,'0'):'',today=chinaToday(),stores=decemberAllocation()?.stores||[];
   const count=value=>value!==null&&value!==undefined&&value!==''&&Number.isSafeInteger(Number(value))&&Number(value)>=0?Number(value):null;
   const dayLabel=value=>/^\d{4}-\d{2}-\d{2}$/.test(value||'')?Number(value.slice(5,7))+'月'+Number(value.slice(8,10))+'日':'';
   const topTotal=key=>stores.length&&stores.every(row=>Number.isInteger(row[key]))?stores.reduce((sum,row)=>sum+row[key],0)+'套':'待确认';
@@ -1023,23 +1035,21 @@ async function metHouseImage(options={}){
   const qualityKnown=quality&&!quality.pending&&(quality.summary?.total===m.met||dayLabel(quality.asOf)&&quality.asOf!==asOf&&quality.summary?.total>0),topics=qualityKnown?quality.summary?.topics:null;
   const topicAmount=key=>count(topics?.[key])===null?'待同步':count(topics[key])+'套';
   const qualityDate=qualityKnown&&dayLabel(quality.asOf)&&quality.asOf!==asOf?'（截至'+dayLabel(quality.asOf)+'）':'';
-  const report=review.reportReview,reportMonth=count(report?.stats?.find(row=>row.label==='12月登记送出')?.value),reportTotal=count(report?.stats?.find(row=>row.label==='累计登记送出')?.value);
-  const reportPeriod=today>=review.periodStart&&today<=review.periodEnd?'上周':dayLabel(review.reviewedPeriodStart)+'—'+dayLabel(report?.cutoff);
-  const reportLine=reportMonth!==null&&reportTotal!==null&&dayLabel(report?.cutoff)?`城市报告｜${reportPeriod}送出${reportMonth}份，截至${dayLabel(report.cutoff)}累计送出${reportTotal}份（含客户业主）`:'城市报告｜送出数据待同步';
+  // Read the live publication summary, not the frozen Dec 1–6 review (354份).
+  const cityReport=root.WBCityReportDecember,reportMonth=count(cityReport?.monthSentTotal),reportTotal=count(cityReport?.count?.('company',{}));
+  const reportLine=reportMonth!==null&&reportTotal!==null&&dayLabel(cityReport?.date)?`城市报告｜12月送出${reportMonth}份，截至${dayLabel(cityReport.date)}累计送出${reportTotal}份（含客户业主）`:'城市报告｜送出数据待同步';
   const storeRows=(progress?.rows||[]).filter(row=>row._level==='store'&&row._ownerApplicable!==false&&Number(row.stock)>0);
-  const benchmarks=(review.benchmark||[]).map(selected=>storeRows.find(row=>canonicalStore(row.store)===canonicalStore(selected.store))).filter(Boolean);
+  const benchmarks=decemberBenchmarkStores.map(store=>storeRows.find(row=>canonicalStore(row.store)===canonicalStore(store))).filter(Boolean);
   const benchmarkLine=benchmarks.length?'👍标杆门店：'+benchmarks.map(row=>row.store+'面见'+row.met+'套，面见率'+row.met_rate).join('；'):'';
-  const zeroStores=storeRows.filter(row=>row.met===0),reminderLine=zeroStores.length?'💣重点提醒：'+zeroStores.map(row=>row.store+'0面见').join('、'):'';
+  const bottomStores=decemberBottomStores(storeRows),reminderLine=bottomStores.length?'💣重点提醒｜面见量＋面见率综合后三：'+bottomStores.map(row=>row.store+'面见'+row.met+'套，面见率'+row.met_rate).join('；'):'';
   const week=publicationWeekPlan(currentMonth,today),weeklyTarget=count(week?.target),baseline=count(week?.calculation?.monthlyMet);
   const weekHeading=weeklyTarget!==null&&baseline!==null?`🚩 本周目标｜净增${weeklyTarget}套，周末月累计达到${baseline+weeklyTarget}套`:'🚩 本周目标｜待确认';
-  const training=today==='2026-12-08'?'今天会将未完成通关的人员名单发给各位店总，请做好组织安排，跟进补通关':'请各位店总根据未完成通关的人员名单做好组织安排，跟进补通关';
   return [
    '各位梦想合伙人，大家上午好☀️',
    `🚩 12月梦想冲刺月目标\n1️⃣ 全盘面见目标｜${goal==null?'待确认':goal+'套'}，目标覆盖率${m.target_rate||'待确认'}\n2️⃣ 门店TOP目标｜${topTotal('storeTopTarget')}，目标覆盖率50%\n3️⃣ 户型TOP目标｜${topTotal('unitTopTarget')}，目标覆盖率40%`,
    `🚩 ${dateLabel}上海全司面见进展\n全盘在售｜已面见${m.met}套，累计${meetingValue(m)}次\n门店TOP｜已面见${m.store_top_met}套，覆盖率${m.store_top_rate}\n户型TOP｜已面见${m.unit_top_met}套，覆盖率${m.unit_top_rate}\n面见收获｜明确价格或底价${topicAmount('P')}，了解出售动机${topicAmount('M')}${qualityDate}\n${reportLine}`,
    [benchmarkLine,reminderLine].filter(Boolean).join('\n'),
    weekHeading+'\n🤝 优先面见离成交最近的重点房源业主，按分工推进\n1️⃣ 店总亲自邀约、面见门店TOP业主\n2️⃣ 店经理亲自邀约、面见户型TOP业主\n3️⃣ 伙伴负责全盘业主的邀约和维护',
-   '🚩 城市报告通关提醒\n'+training+'\n通过学习和通关提升专业讲解能力，更好地服务客户和业主',
    '12月梦想冲刺，主动邀约、深入面见，用专业与用心服务好每一位顾客💪'
   ].filter(Boolean).join('\n\n');
  }
