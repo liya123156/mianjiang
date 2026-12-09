@@ -66,5 +66,5 @@
     
     return start;
   }
-  root.WBCityReportDecember=Object.freeze({month:'2026-12',date:lastSendDate,exportedAt,subtitle,count,note,headerForStore});
+  root.WBCityReportDecember=Object.freeze({month:'2026-12',date:lastSendDate,exportedAt,subtitle,monthSentTotal:sentSinceDecember,count,note,headerForStore});
 })(typeof window!=='undefined'?window:globalThis);
