@@ -1040,15 +1040,15 @@ async function metHouseImage(options={}){
   const reportLine=reportMonth!==null&&reportTotal!==null&&dayLabel(cityReport?.date)?`城市报告｜12月送出${reportMonth}份，截至${dayLabel(cityReport.date)}累计送出${reportTotal}份（含客户业主）`:'城市报告｜送出数据待同步';
   const storeRows=(progress?.rows||[]).filter(row=>row._level==='store'&&row._ownerApplicable!==false&&Number(row.stock)>0);
   const benchmarks=decemberBenchmarkStores.map(store=>storeRows.find(row=>canonicalStore(row.store)===canonicalStore(store))).filter(Boolean);
-  const benchmarkLine=benchmarks.length?'👍标杆门店：'+benchmarks.map(row=>row.store+'面见'+row.met+'套，面见率'+row.met_rate).join('；'):'';
-  const bottomStores=decemberBottomStores(storeRows),reminderLine=bottomStores.length?'💣重点提醒｜面见量＋面见率综合后三：'+bottomStores.map(row=>row.store+'面见'+row.met+'套，面见率'+row.met_rate).join('；'):'';
+  const benchmarkLine=benchmarks.length?'👍 标杆门店\n'+benchmarks.map(row=>row.store+'｜面见'+row.met+'套，面见率'+row.met_rate).join('\n'):'';
+  const bottomStores=decemberBottomStores(storeRows),reminderLine=bottomStores.length?'💣 重点提醒｜面见量＋面见率综合后三名\n'+bottomStores.map(row=>row.store+'｜面见'+row.met+'套，面见率'+row.met_rate).join('\n'):'';
   const week=publicationWeekPlan(currentMonth,today),weeklyTarget=count(week?.target),baseline=count(week?.calculation?.monthlyMet);
   const weekHeading=weeklyTarget!==null&&baseline!==null?`🚩 本周目标｜净增${weeklyTarget}套，周末月累计达到${baseline+weeklyTarget}套`:'🚩 本周目标｜待确认';
   return [
    '各位梦想合伙人，大家上午好☀️',
    `🚩 12月梦想冲刺月目标\n1️⃣ 全盘面见目标｜${goal==null?'待确认':goal+'套'}，目标覆盖率${m.target_rate||'待确认'}\n2️⃣ 门店TOP目标｜${topTotal('storeTopTarget')}，目标覆盖率50%\n3️⃣ 户型TOP目标｜${topTotal('unitTopTarget')}，目标覆盖率40%`,
    `🚩 ${dateLabel}上海全司面见进展\n全盘在售｜已面见${m.met}套，累计${meetingValue(m)}次\n门店TOP｜已面见${m.store_top_met}套，覆盖率${m.store_top_rate}\n户型TOP｜已面见${m.unit_top_met}套，覆盖率${m.unit_top_rate}\n面见收获｜明确价格或底价${topicAmount('P')}，了解出售动机${topicAmount('M')}${qualityDate}\n${reportLine}`,
-   [benchmarkLine,reminderLine].filter(Boolean).join('\n'),
+   [benchmarkLine,reminderLine].filter(Boolean).join('\n\n'),
    weekHeading+'\n🤝 优先面见离成交最近的重点房源业主，按分工推进\n1️⃣ 店总亲自邀约、面见门店TOP业主\n2️⃣ 店经理亲自邀约、面见户型TOP业主\n3️⃣ 伙伴负责全盘业主的邀约和维护',
    '12月梦想冲刺，主动邀约、深入面见，用专业与用心服务好每一位顾客💪'
   ].filter(Boolean).join('\n\n');
