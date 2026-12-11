@@ -1049,7 +1049,10 @@ async function metHouseImage(options={}){
    `🚩 12月梦想冲刺月目标\n1️⃣ 全盘面见目标｜${goal==null?'待确认':goal+'套'}，目标覆盖率${m.target_rate||'待确认'}\n2️⃣ 门店TOP目标｜${topTotal('storeTopTarget')}，目标覆盖率50%\n3️⃣ 户型TOP目标｜${topTotal('unitTopTarget')}，目标覆盖率40%`,
    `🚩 ${dateLabel}上海全司面见进展\n全盘在售｜已面见${m.met}套，累计${meetingValue(m)}次\n门店TOP｜已面见${m.store_top_met}套，覆盖率${m.store_top_rate}\n户型TOP｜已面见${m.unit_top_met}套，覆盖率${m.unit_top_rate}\n面见收获｜明确价格或底价${topicAmount('P')}，了解出售动机${topicAmount('M')}${qualityDate}\n${reportLine}`,
    [benchmarkLine,reminderLine].filter(Boolean).join('\n\n'),
-   weekHeading+'\n🤝 优先面见离成交最近的重点房源业主，按分工推进\n1️⃣ 店总亲自邀约、面见门店TOP业主\n2️⃣ 店经理亲自邀约、面见户型TOP业主\n3️⃣ 伙伴负责全盘业主的邀约和维护',
+   weekHeading,
+   // User-confirmed listing snapshot on Dec 11, independent of the live daily meeting base.
+   '🚩 新挂牌房源｜重点面见机会（12月11日盘点）\n11月新挂牌｜108套，本月未面见92套\n12月新挂牌｜72套，本月未面见65套\n结合张珍经理的标杆分享，近期新挂牌是值得把握的面见契机，请各位管理者锁定本店未面见的新挂牌房源，及时组织邀约和面见',
+   '🤝 优先面见离成交最近的重点房源业主，按分工推进\n1️⃣ 店总亲自邀约、面见门店TOP业主\n2️⃣ 店经理亲自邀约、面见户型TOP业主\n3️⃣ 伙伴负责全盘业主的邀约和维护',
    '12月梦想冲刺，主动邀约、深入面见，用专业与用心服务好每一位顾客💪'
   ].filter(Boolean).join('\n\n');
  }
