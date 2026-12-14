@@ -3,8 +3,8 @@
  'use strict';
  const MODEL='onnx-community/Qwen2.5-1.5B-Instruct',REVISION='d54957e3af1be04546436e874a60fe386041b244';
  const base=root.document?.currentScript?.src||new URL('operations/review-ai.js',root.location?.href||'https://localhost/').href;
- const WORKER_URL=new URL('review-ai-worker.js?v=20261115-ai-q4-02',base).href;
- const KINDS=new Set(['actions','highlights','blockers','nextActions','companyStrategy']);
+ const WORKER_URL=new URL('review-ai-worker.js?v=20261214-daily-01',base).href;
+ const KINDS=new Set(['actions','highlights','blockers','nextActions','companyStrategy','dailyAlert']);
  let worker=null,current=null,queue=[],sequence=0,status={phase:'idle',message:'免费本机AI；首次使用需自动下载约1.2—1.8GB模型。',model:MODEL};
  const abortError=()=>Object.assign(Error('已取消AI整理，原文仍保留'),{name:'AbortError'});
  function report(req,update){status={...status,...update};try{req?.onProgress?.({...status});}catch{}}
