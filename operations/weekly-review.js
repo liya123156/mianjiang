@@ -13,7 +13,8 @@
  const relevant=(view,row)=>view.scope==='company'||(view.scope==='region'?row.region===(view.region||view.name):row.store===(view.store||view.name));
  function select(id){const url=new URL(root.location.href);url.searchParams.set('month',C.month);url.searchParams.set('tab','review');url.searchParams.set('reviewWeek',edition(id));url.hash='';root.history.pushState(null,'',url);}
  function context(month,view){
-  if(month!==C.month||current14())return null;
+  if(month!==C.month)return null;
+  if(current14())return root.WBClosureDec13(view);
   const saved=B.views[key(view)];if(!saved)return null;
   return {view,s:{region:view.region||'',store:view.scope==='store'?(view.store||view.name):''},progress:saved.progress,root:saved.progress.rows.find(row=>row._level===view.scope)||saved.progress.rows[0],quality:saved.quality,facts:null,d:{imports:[{as_of:B.cutoff,created_at:B.sourceVersion}],housing:[],meetings:[]},archived:true,archiveHighlightsHtml:saved.highlightsHtml,archiveText:saved.text};
  }
@@ -22,26 +23,45 @@
   const choices=[[root.WBDec14?.id,'12月7日—13日 · 本期复盘'],[C.id,'12月1日—6日 · 首周复盘'],[B.id,'12月1日—6日 · 更新前版本']];
   return '<div class="weekly-review-toolbar"><label for="review-week-filter">复盘周期<select id="review-week-filter">'+choices.filter(([id])=>id).map(([id,label])=>'<option value="'+id+'" '+(id===selected()?'selected':'')+'>'+label+'</option>').join('')+'</select></label><div><span class="weekly-review-badge">'+(latest?'12月第二周':old?'历史版本':'12月首周')+'</span><p>'+(latest?'本周执行 · 12月14日—20日':old?'复盘周期 · 12月1日—6日':'执行周期 · 12月7日—13日')+'</p></div></div><p class="weekly-review-source"><a href="?month=2026-11&tab=review">查看11月月度复盘</a></p>';
  }
- function conclusion(){return '<div class="weekly-review-meeting"><h3>首周整体达成</h3><p>'+E(C.conclusion)+'</p></div>';}
- function gifts(){return '<div class="weekly-review-meeting"><h3>'+E(C.gifts.title)+'</h3>'+paragraphs(C.gifts.paragraphs)+'</div>';}
+ function content(view){
+  if(!current14())return C;
+  const saved=root.WBCompanyWeekPlan?.state?.cache?.get(C.month)?.items?.find(row=>row.payload?.periodStart===selected());
+  return root.WBDec14Sections.content(view,saved?.payload||root.WBDec14.plan.payload);
+ }
+ function conclusion(view){
+  const c=content(view);
+  return '<div class="weekly-review-meeting"><h3>'+E(c.conclusionTitle||'首周整体达成')+'</h3>'+paragraphs(c.conclusion.split('\n'))+'</div>';
+ }
+ function gifts(view){
+  const g=content(view).gifts;
+  return '<div class="weekly-review-meeting"><h3>'+E(g.title)+'</h3>'+paragraphs(g.paragraphs)+'</div>';
+ }
  function quality(){
-  const report=C.reportReview;
-  const cards=report.stats.map((row,index)=>'<article><span>'+E(row.label)+'</span><strong>'+row.value+'<small>'+(index<2?'份':'条')+'</small></strong><p>'+E(row.note)+'</p></article>').join('');
-  const table='<div class="weekly-report-table-wrap"><table class="weekly-report-table"><caption>五大区城市报告送出情况</caption><thead><tr><th>大区</th><th>12月1日—6日</th><th>累计登记</th><th>本期进展</th></tr></thead><tbody>'+report.regionStats.map(row=>'<tr><th scope="row">'+E(row.region)+'</th><td>'+row.monthCount+'份</td><td>'+row.cumulative+'份</td><td><span class="weekly-report-status '+(row.monthCount>=27?'leading':'followup')+'">'+(row.monthCount>=27?'相对较快':'需重点跟进')+'</span></td></tr>').join('')+'</tbody></table></div>';
-  return '<div class="weekly-review-meeting"><h3>'+E(report.title)+'</h3><div class="weekly-report-metrics">'+cards+'</div><p>'+E(report.summary)+'</p>'+table+'<p class="weekly-review-source">报告送出覆盖21家门店。以下数量为系统登记送出量，低登记门店需结合实际库存核查送出与录入差异。</p><h3 class="weekly-review-subsection">问题门店与改进动作</h3><div class="weekly-review-quality">'+report.rows.map(row=>'<article><h4>'+E(row.topic)+'</h4><p><b>具体问题：</b>'+E(row.fact)+'</p><p><b>推进动作：</b>'+E(row.action)+'</p></article>').join('')+'</div></div>';
+  const report=content().reportReview;
+  const cards=report.stats.map((row,index)=>'<article><span>'+E(row.label)+'</span><strong>'+row.value+'<small>'+(row.unit||(index<2?'份':'条'))+'</small></strong><p>'+E(row.note)+'</p></article>').join('');
+  const table=report.dates?'<div class="weekly-report-table-wrap"><table class="weekly-report-table"><caption>五大区城市报告送出情况</caption><thead><tr><th>大区</th>'+report.dates.map(d=>'<th>'+E(d)+'</th>').join('')+'</tr></thead><tbody>'+report.regionStats.map(([name,...counts])=>'<tr><th scope="row">'+E(name)+'</th>'+counts.map(n=>'<td>'+n+'份</td>').join('')+'</tr>').join('')+'</tbody></table></div>':
+    '<div class="weekly-report-table-wrap"><table class="weekly-report-table"><caption>五大区城市报告送出情况</caption><thead><tr><th>大区</th><th>12月1日—6日</th><th>累计登记</th><th>本期进展</th></tr></thead><tbody>'+report.regionStats.map(row=>'<tr><th scope="row">'+E(row.region)+'</th><td>'+row.monthCount+'份</td><td>'+row.cumulative+'份</td><td><span class="weekly-report-status '+(row.monthCount>=27?'leading':'followup')+'">'+(row.monthCount>=27?'相对较快':'需重点跟进')+'</span></td></tr>').join('')+'</tbody></table></div>';
+  return '<div class="weekly-review-meeting"><h3>'+E(report.title)+'</h3><div class="weekly-report-metrics">'+cards+'</div><p>'+E(report.summary)+'</p>'+table+'<p class="weekly-review-source">'+E(report.note||'报告送出覆盖21家门店。以下数量为系统登记送出量，低登记门店需结合实际库存核查送出与录入差异。')+'</p><h3 class="weekly-review-subsection">问题门店与改进动作</h3><div class="weekly-review-quality">'+report.rows.map(row=>'<article><h4>'+E(row.topic)+'</h4><p><b>具体问题：</b>'+E(row.fact)+'</p><p><b>推进动作：</b>'+E(row.action)+'</p></article>').join('')+'</div></div>';
+ }
+ function featureRows(view){
+  const c=content(view);
+  return [...c.benchmark.map(row=>({...row,tone:'benchmark',label:row.label||'本周标杆 · 做法待萃取'})),...c.reminders.map(row=>({...row,tone:'reminder',label:row.label||'重点提升 · 单店差异化推动'}))].filter(row=>relevant(view,row));
  }
  function highlights(view){
-  const rows=[...C.benchmark.map(row=>({...row,tone:'benchmark',label:'本周标杆 · 做法待萃取'})),...C.reminders.map(row=>({...row,tone:'reminder',label:'重点提升 · 单店差异化推动'}))].filter(row=>relevant(view,row));
-  return '<div class="weekly-review-meeting"><h3>门店运营重点</h3><div class="weekly-review-store-grid">'+(rows.map(row=>`<article class="weekly-review-store ${row.tone}"><span>${E(row.label)}</span><h3>${E(row.store)}</h3><p>${E(row.fact)}</p><p><b>BP承接：</b>${E(row.action)}</p></article>`).join('')||'<p>结合本店进展，承接报告运营、通关学习及反馈收集，并推动重点房源邀约与面见。</p>')+'</div></div>';
+  const c=content(view),rows=featureRows(view);
+  const empty=current14()?'上周有新增面见，详细进展见下方门店及店组分析。':'结合本店进展，承接报告运营、通关、正反馈收集和重点房源邀约与面见。';
+  const cards=rows.map(row=>`<article class="weekly-review-store ${row.tone}"><span>${E(row.label)}</span><h3>${E(row.store)}</h3><p>${E(row.fact)}</p>${row.steps?'<details class="weekly-review-extra"><summary>新出房，秒见！</summary>'+list(row.steps)+'<p>'+E(row.quote)+'</p></details>':''}<p><b>BP承接：</b>${E(row.action)}</p></article>`).join('');
+  return '<div class="weekly-review-meeting"><h3>门店运营重点</h3><div class="weekly-review-store-grid">'+(cards||'<p>'+E(empty)+'</p>')+'</div>'+(c.zeroNote?'<p>'+E(c.zeroNote)+'</p>':'')+'</div>';
  }
  function scopedRegions(view){
-  if(view.scope==='company')return C.regions;
-  const region=C.regions.find(row=>row.region===(view.region||view.name));if(!region)return [];
+  const regions=content(view).regions;
+  if(view.scope==='company')return regions;
+  const region=regions.find(row=>row.region===(view.region||view.name));if(!region)return [];
   if(view.scope==='region')return [region];
   const store=region.storeActions.find(row=>row.store===(view.store||view.name));
   return [store?{...store,region:region.region,title:store.store}:{region:region.region,title:view.store||view.name,done:[],issues:['本店执行进展需进一步核实。'],next:['承接本区统一动作：核对报告库存与录入、检核学习通关、收集真实正反馈；结合本店面见进展与店总明确具体安排。']}];
  }
- function regional(view){return '<div class="weekly-review-meeting"><span class="weekly-review-kicker">12月1日—6日 · '+E(view.scope==='company'?'五大区':view.store||view.region||view.name)+'</span><div class="weekly-review-regions">'+scopedRegions(view).map(row=>`<article><h3>${E(row.title||row.region)}</h3>${row.done.length?'<h4>已推动的动作</h4>'+list(row.done):''}${row.issues.length?'<h4>问题与待核实事项</h4>'+list(row.issues):''}<h4>本周承接</h4>${list(row.next)}</article>`).join('')+'</div></div>';}
+ function regional(view){return '<div class="weekly-review-meeting"><span class="weekly-review-kicker">'+(current14()?'12月7日—13日':'12月1日—6日')+' · '+E(view.scope==='company'?'五大区':view.store||view.region||view.name)+'</span><div class="weekly-review-regions">'+scopedRegions(view).map(row=>`<article><h3>${E(row.title||row.region)}</h3>${row.done.length?'<h4>已推动的动作</h4>'+list(row.done):''}${row.issues.length?'<h4>问题与待核实事项</h4>'+list(row.issues):''}<h4>本周承接</h4>${list(row.next)}</article>`).join('')+'</div></div>';}
  // Only remove the exact generated numeric preamble. All user-written actions,
  // feedback targets and deduplication rules stay in the saved strategy.
  function strategyForEditor(value){return String(value||'').replace(/^在截至\d{1,2}月\d{1,2}日月累计\d+套的基础上，本周净增\d+套，周末月累计达到\d+套。月目标\d+套，周末目标达成率\d+(?:\.\d+)?%。/m,'');}
@@ -71,23 +91,51 @@
   }
   return intro.join('')+(actions.length?'<div class="weekly-review-action-grid">'+actions.join('')+'</div>':'')||'<p>本周核心举措尚未填写。</p>';
  }
+ function planFields(record,info){
+  const latest=current14(),row=record||(latest?root.WBDec14.plan:null),m=planModel(row,info);
+  if(!m)return null;
+  if(!latest)return {...m,breakdown:'',details:'',extra:[],scope:''};
+  const view=info.view||{scope:'company',name:'全司'},p=row.payload;
+  const allocation=root.WBCompanyWeekPlan.validateAllocation(p.allocation,p.target,p.calculation);
+  const local=view.scope==='store'?allocation?.stores.find(s=>s.store===(view.store||view.name)):
+    view.scope==='region'?allocation?.regions.find(r=>r.region===(view.region||view.name)):null;
+  const scope=local?view.name:'全司';
+  if(local){
+   m.baseline=local.monthlyMet;m.target=local.weeklyTarget;m.companyTarget=local.monthlyTarget;
+   m.cumulative=m.baseline+m.target;m.rate=m.companyTarget?(100*m.cumulative/m.companyTarget).toFixed(2)+'%':null;
+   m.quantitative='全司目标依据｜'+m.quantitative;
+  }
+  const note=row===root.WBDec14.plan&&!info.loading?'当前展示12月14日复盘时的目标。':'';
+  const label=view.scope==='company'?'查看5个大区、18家门店目标分解':view.scope==='region'?'查看本区各门店目标分解':'查看本店目标分解';
+  const breakdown='<details class="weekly-review-extra d14-plan"><summary>'+label+'</summary>'+root.WBDec14.breakdown(p,view,false)+'</details>';
+  return {...m,scope,breakdown,details:root.WBDec14.breakdown(p,view,true),extra:content(view).mechanism,note};
+ }
  function plan(record,info={}){
-  const model=planModel(record,info);if(!model)return '<div class="weekly-review-meeting"><p role="status">'+E(planUnavailable(info))+'</p></div>';
-  const amount=value=>value===null?'待确认':value+'套',cards=[['月累计基数',amount(model.baseline),model.asOf?'截至'+dayLabel(model.asOf):''],['本周净增目标',amount(model.target),'按房源去重'],['周末累计目标',amount(model.cumulative),model.companyTarget!==null?'月目标'+model.companyTarget+'套'+(model.rate?' · '+model.rate:''):'']];
-  return '<div class="weekly-review-meeting" data-weekly-saved-plan><span class="weekly-review-kicker">'+E(periodLabel(model.period))+'</span><h3 class="weekly-plan-heading">一、定量目标</h3><div class="weekly-review-goals">'+cards.map(([label,value,note])=>'<article><span>'+E(label)+'</span><strong>'+E(value)+'</strong><small>'+E(note)+'</small></article>').join('')+'</div>'+paragraphs(model.quantitative.split(/\n+/).filter(Boolean))+'<h3 class="weekly-plan-heading">二、本周核心举措</h3>'+strategyHtml(model.strategy)+'</div>';
+  const m=planFields(record,info);if(!m)return '<div class="weekly-review-meeting"><p role="status">'+E(planUnavailable(info))+'</p></div>';
+  const amount=value=>value===null?'待确认':value+'套',cards=[['月累计基数',amount(m.baseline),m.asOf?'截至'+dayLabel(m.asOf):''],['本周净增目标',amount(m.target),'按房源去重'],['周末累计目标',amount(m.cumulative),m.companyTarget!==null?'月目标'+m.companyTarget+'套'+(m.rate?' · '+m.rate:''):'']];
+  const notes=m.extra.length?'<p class="weekly-review-owner">日常公示与BP跟进</p>'+paragraphs(m.extra):'';
+  return '<div class="weekly-review-meeting" data-weekly-saved-plan><span class="weekly-review-kicker">'+E((m.scope?m.scope+' · ':'')+periodLabel(m.period))+'</span><h3 class="weekly-plan-heading">一、定量目标</h3><div class="weekly-review-goals">'+cards.map(([label,value,note])=>'<article><span>'+E(label)+'</span><strong>'+E(value)+'</strong><small>'+E(note)+'</small></article>').join('')+'</div>'+paragraphs([m.note,...m.quantitative.split(/\n+/)].filter(Boolean))+m.breakdown+'<h3 class="weekly-plan-heading">二、本周核心举措</h3>'+strategyHtml(m.strategy)+notes+'</div>';
  }
  function planText(record,info={}){
-  const model=planModel(record,info);if(!model)return planUnavailable(info);
+  const m=planFields(record,info);if(!m)return planUnavailable(info);
   const amount=value=>value===null?'待确认':value+'套';
-  return ['本周执行｜'+periodLabel(model.period),'','一、定量目标',model.companyTarget!==null?'月度面见目标：'+model.companyTarget+'套':'','截至'+(dayLabel(model.asOf)||'计划制定时')+'月累计：'+amount(model.baseline),'本周净增目标：'+amount(model.target),'周末累计目标：'+amount(model.cumulative)+(model.rate?'，月目标完成率'+model.rate:''),model.quantitative,'','二、本周核心举措',model.strategy||'本周核心举措尚未填写。'].filter(line=>line!==null).join('\n');
+  return ['本周执行｜'+periodLabel(m.period)+(m.scope?' · '+m.scope:''),'','一、定量目标',m.companyTarget!==null?'月度面见目标：'+m.companyTarget+'套':'','截至'+(dayLabel(m.asOf)||'计划制定时')+'月累计：'+amount(m.baseline),'本周净增目标：'+amount(m.target),'周末累计目标：'+amount(m.cumulative)+(m.rate?'，月目标完成率'+m.rate:''),m.quantitative,...(m.details?['',m.details]:[]),'','二、本周核心举措',m.strategy||'本周核心举措尚未填写。',...(m.extra.length?['','日常公示与BP跟进',...m.extra]:[])].join('\n');
  }
  function editorNote(kind){return historical()?`<p class="weekly-review-source">暂无${kind==='regional'?'12月首周单店复盘记录':'12月首周全司周计划'}。</p>`:'';}
  function text(view,baseText){
-  if(current14())return ['12月7日—13日面见复盘｜'+view.name,root.WBDec14Sections.text(view,['results','stores','actions']),root.WBCompanyWeekPlan.text(),root.WBDec14Sections.text(view,'mechanism')].join('\n\n');
   if(historical()){const saved=B.views[key(view)];return `12月1日—6日复盘 · 更新前版本｜${view.name}\n历史统计截至12月6日\n\n${saved?.text||''}\n\n五、大区周／月复盘\n更新前未保存12月单店周复盘记录。后续补充可在原系统记录入口查询。\n\n六、全司周目标及核心策略\n更新前未保存12月首周全司周计划。\n\n逐房反馈原文持续保留在原系统，当前反馈可能包含后续补录。`;}
-  const firstFour=baseText.indexOf('\n\n四、'),start=baseText.indexOf('一、本月目标达成结果'),base=(firstFour>=0?baseText.slice(0,firstFour):baseText).slice(start>=0?start:0).replace('一、本月目标达成结果\n','一、本月目标达成结果\n'+C.conclusion+'\n\n');
-  return `12月1日—6日面见复盘｜${view.name}\n本周执行：12月7日—13日\n\n${base}\n\n城市报告运营复盘\n${C.reportReview.summary}\n${C.reportReview.regionStats.map(x=>x.region+'：12月1日—6日'+x.monthCount+'份，累计'+x.cumulative+'份。').join('\n')}\n\n问题门店与改进动作\n${C.reportReview.rows.map(x=>x.topic+'\n具体问题：'+x.fact+'\n推进动作：'+x.action).join('\n\n')}\n\n四、标杆门店与重点提醒\n${[...C.benchmark,...C.reminders].filter(x=>relevant(view,x)).map(x=>x.store+'：'+x.fact+'\nBP承接：'+x.action).join('\n\n')||'结合本店实际推动报告运营、通关、正反馈收集和重点房源邀约。'}\n\n五、大区周／月复盘\n${scopedRegions(view).map(x=>[x.title||x.region,...(x.done.length?['已推动：',...x.done]:[]),...(x.issues.length?['问题与待核实：',...x.issues]:[]),'本周承接：',...x.next].join('\n')).join('\n\n')}\n\n六、全司周目标及核心策略\n${root.WBCompanyWeekPlan?.text()||planUnavailable()}`;
+  const c=content(view),report=c.reportReview,firstFour=baseText.indexOf('\n\n四、'),start=baseText.indexOf('一、本月目标达成结果');
+  const result=(firstFour>=0?baseText.slice(0,firstFour):baseText).slice(start>=0?start:0).replace('一、本月目标达成结果\n','一、本月目标达成结果\n'+c.conclusion+'\n\n');
+  const period=current14()?'12月7日—13日':'12月1日—6日',next=current14()?'12月14日—20日':'12月7日—13日';
+  const figures=report.dates?[report.stats.map(x=>x.label+x.value+x.unit).join('｜'),report.dates.join('｜'),...report.regionStats.map(([name,...counts])=>name+'｜'+counts.join('份｜')+'份')].join('\n'):
+    report.regionStats.map(x=>x.region+'：12月1日—6日'+x.monthCount+'份，累计'+x.cumulative+'份。').join('\n');
+  const highlights=featureRows(view).map(x=>[x.store+' · '+x.label,x.fact,...(x.steps||[]),x.quote,'BP承接：'+x.action].filter(Boolean).join('\n')).join('\n\n');
+  const regionalText=scopedRegions(view).map(x=>[x.title||x.region,...(x.done.length?['已推动的动作',...x.done]:[]),...(x.issues.length?['问题与待核实事项',...x.issues]:[]),'本周承接',...x.next].join('\n')).join('\n\n');
+  return [period+'面见复盘｜'+view.name+'\n本周执行｜'+next,result,report.title+'\n'+report.summary+'\n'+figures,
+   '问题门店与改进动作\n'+report.rows.map(x=>x.topic+'\n具体问题：'+x.fact+'\n推进动作：'+x.action).join('\n\n'),
+   '四、标杆门店与重点提醒\n'+(highlights||'本范围暂无专项提醒。')+(c.zeroNote?'\n'+c.zeroNote:''),
+   '五、大区周／月复盘\n'+regionalText,'六、全司周目标及核心策略\n'+(root.WBCompanyWeekPlan?.text()||planUnavailable())].join('\n\n');
  }
  const editorContext=kind=>({reviewEdition:selected(),reviewPeriodStart:current14()?(kind==='regional'?C.periodStart:root.WBDec14.id):kind==='regional'?C.reviewedPeriodStart:historical()?B.periodStart:C.periodStart});
- root.WBWeeklyReview={selected,current14,strategyHtml,historical,select,context,toolbar,conclusion,gifts,quality,highlights,regional,plan,planText,planModel,strategyForEditor,editorNote,editorContext,text};
+ root.WBWeeklyReview={selected,current14,content,historical,select,context,toolbar,conclusion,gifts,quality,highlights,regional,plan,planText,planModel,strategyForEditor,editorNote,editorContext,text};
 })(typeof window==='object'?window:globalThis);

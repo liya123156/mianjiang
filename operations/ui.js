@@ -128,8 +128,10 @@
   const cells=row=>full?[reviewLevelName(row._level),reviewRowName(row),row._target??'—',row.met,reviewCompletion(row),reviewGap(row)??'—',row.stock,row.met_rate,meetingValue(row),`${row.store_top_met}/${row.store_top_stock} · ${row.store_top_rate}`,`${row.unit_top_met}/${row.unit_top_stock} · ${row.unit_top_rate}`,`${row.gift}/${row.met} · ${row.gift_rate}`]:[reviewLevelName(row._level),reviewRowName(row),row.met,row.gift,row.gift_rate];
   if(withManager)headers.splice(2,0,'经理');
   const displayCells=row=>{const values=cells(row);if(withManager)values.splice(2,0,managerName(row));return values;};
-  const highlight=currentWeeklyReview()&&!root.WBWeeklyReview.current14()&&full&&rows.some(row=>row._level==='store'),tone=row=>!highlight||row._level!=='store'?'':Number(row.met)<=1?' weekly-store-followup':root.WBWeeklyReviewContent.benchmark.some(item=>item.store===row.store)?' weekly-store-benchmark':'';
-  return `<div class="review-table-card"><h3>${E(title)}</h3>${highlight?'<p class="weekly-store-legend"><span class="benchmark">绿色：标杆门店</span><span class="followup">红色：面见0—1套，重点跟进</span></p>':''}<div class="review-table-scroll"><table class="review-tier-table"><thead><tr>${headers.map(x=>`<th>${E(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr class="review-row-${E(row._level)}${tone(row)}">${displayCells(row).map((value,i)=>`<td class="${String(value).includes('%')?'review-percent':''} ${i===1?'review-org-name':''}">${E(value)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+  const highlight=currentWeeklyReview()&&full&&rows.some(row=>row._level==='store');
+  const edition=highlight?root.WBWeeklyReview.content():null,latest=highlight&&root.WBWeeklyReview.current14();
+  const tone=row=>!highlight||row._level!=='store'?'':(latest?edition.reminders.some(item=>item.store===row.store):Number(row.met)<=1)?' weekly-store-followup':edition.benchmark.some(item=>item.store===row.store)?' weekly-store-benchmark':'';
+  return `<div class="review-table-card"><h3>${E(title)}</h3>${highlight?'<p class="weekly-store-legend"><span class="benchmark">绿色：标杆门店</span><span class="followup">红色：'+(latest?'上周净增0套':'面见0—1套')+'，重点跟进</span></p>':''}<div class="review-table-scroll"><table class="review-tier-table"><thead><tr>${headers.map(x=>`<th>${E(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr class="review-row-${E(row._level)}${tone(row)}">${displayCells(row).map((value,i)=>`<td class="${String(value).includes('%')?'review-percent':''} ${i===1?'review-org-name':''}">${E(value)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
  }
  // All organizational comparisons use the exact monthly whole-inventory meeting rate.
  // Counts and repeat visits break rate ties; organization names stabilize display only.
@@ -182,10 +184,16 @@
    observations.length=0;const volume=[...regions].sort((a,b)=>b.met-a.met)[0],completion=[...regions].filter(r=>r.completionValue!==null).sort((a,b)=>b.completionValue-a.completionValue)[0];
    if(volume)observations.push('面见量贡献较高：'+volume.region+'面见'+volume.met+'套，占全司'+volume.contribution+'。');
    if(completion)observations.push('月度目标完成较快：'+completion.region+'完成'+completion.met+'/'+completion.assessmentTarget+'套，完成率'+reviewCompletion(completion)+'。');
+   if(root.WBWeeklyReview.current14()){
+    const leaders=regions.filter(r=>r.met===volume?.met);
+    if(leaders.length>1)observations[0]=leaders.map(r=>r.region).join('、')+'各面见'+volume.met+'套，并列第一。';
+    followUps=root.WBWeeklyReview.content().followUps;
+   }else{
    followUps=[];
    for(const [regionName,storeName] of [['花木大区','浦东别墅旗舰店'],['徐汇大区','尚海湾店']]){const region=regions.find(row=>row.region===regionName),store=stores.find(row=>row.store===storeName);if(!region||!store)continue;followUps.push({title:regionName+'｜'+storeName,finding:'大区月目标已完成'+region.met+'/'+region.assessmentTarget+'套（'+reviewCompletion(region)+'）；'+storeName+'已面见'+store.met+'套，月目标'+(store._target??'待确认')+'套。',owner:'大区BP与'+storeName+'店总',action:'核实当前邀约卡点，将本周目标落实到具体房源、承接人和邀约时间；优先推进门店TOP、户型TOP未面见房源，每日跟进实际进展。'});}
    const storeTopUnmet=regions.reduce((n,row)=>n+Math.max(0,Number(row.store_top_stock)-Number(row.store_top_met)),0),unitTopUnmet=regions.reduce((n,row)=>n+Math.max(0,Number(row.unit_top_stock)-Number(row.unit_top_met)),0);
    followUps.push({title:'全司｜双TOP房源重点邀约',finding:'门店TOP未面见'+storeTopUnmet+'套；户型TOP未面见'+unitTopUnmet+'套。两类房源可能重叠，分别按清单推进。',owner:'BP提供明细，店总承接门店TOP，经理承接户型TOP',action:'将未面见明细定向反馈给对应管理者，逐套明确邀约人员、邀约时间及需要的支持，推动重点面见并每日回看结果。'});
+   }
    reminder.splice(0,reminder.length,...followUps.map(row=>row.title+'\n当前差距：'+row.finding+'\n责任人：'+row.owner+'\n推进动作：'+row.action));
   }
   return {regions,totalMet,totalGap,pace,weekly,observations,reminder,followUps};
@@ -208,11 +216,14 @@
  }
  const reviewRate=value=>Number.parseFloat(String(value))||0;
  function reviewGiftRows(ctx){const level=ctx.view.scope==='store'?'group':'store';return ctx.progress.rows.filter(row=>row._level===level);}
- function reviewGiftAnalysis(ctx){if(currentWeeklyReview()&&!root.WBWeeklyReview.current14())return root.WBWeeklyReviewContent.gifts.paragraphs.join('\n');const r=ctx.root,rows=reviewGiftRows(ctx),eligible=rows.filter(row=>row.met>0),ranked=[...eligible].sort((a,b)=>reviewRate(b.gift_rate)-reviewRate(a.gift_rate)||b.gift-a.gift||b.met-a.met),top=ranked.slice(0,Math.min(2,ranked.length)),topNames=new Set(top.map(reviewRowName)),low=[...eligible].filter(row=>!topNames.has(reviewRowName(row))).sort((a,b)=>reviewRate(a.gift_rate)-reviewRate(b.gift_rate)||b.met-a.met).slice(0,2),zero=eligible.filter(row=>row.gift===0),detail=row=>`${reviewRowName(row)}（送礼${row.gift}套/已面见${row.met}套，覆盖率${row.gift_rate}）`,coverage=reviewRate(r.gift_rate),judgement=coverage>=70?'伴手礼已较稳定地嵌入面见服务。':coverage>=50?'伴手礼已在多数面见中形成覆盖，但组织之间仍有差异。':coverage>=40?'伴手礼已在部分组织形成稳定动作，但整体覆盖仍不足一半。':'伴手礼尚未稳定嵌入面见服务，组织之间的执行差异较明显。';return `当前范围已面见${r.met}套，伴手礼登记${r.gift}套，覆盖率${r.gift_rate}。${top.length?`覆盖较高的是${top.map(detail).join('、')}。`:''}${low.length?`覆盖相对较低的是${low.map(detail).join('、')}。`:''}${zero.length?`其中${zero.length}个组织已有面见但伴手礼覆盖为0。`:''}${judgement}伴手礼不单独代表面见质量，但可以反映情感连接是否融入日常业主经营。`;}
+ function reviewGiftAnalysis(ctx){if(currentWeeklyReview())return root.WBWeeklyReview.content(ctx.view).gifts.paragraphs.join('\n');const r=ctx.root,rows=reviewGiftRows(ctx),eligible=rows.filter(row=>row.met>0),ranked=[...eligible].sort((a,b)=>reviewRate(b.gift_rate)-reviewRate(a.gift_rate)||b.gift-a.gift||b.met-a.met),top=ranked.slice(0,Math.min(2,ranked.length)),topNames=new Set(top.map(reviewRowName)),low=[...eligible].filter(row=>!topNames.has(reviewRowName(row))).sort((a,b)=>reviewRate(a.gift_rate)-reviewRate(b.gift_rate)||b.met-a.met).slice(0,2),zero=eligible.filter(row=>row.gift===0),detail=row=>`${reviewRowName(row)}（送礼${row.gift}套/已面见${row.met}套，覆盖率${row.gift_rate}）`,coverage=reviewRate(r.gift_rate),judgement=coverage>=70?'伴手礼已较稳定地嵌入面见服务。':coverage>=50?'伴手礼已在多数面见中形成覆盖，但组织之间仍有差异。':coverage>=40?'伴手礼已在部分组织形成稳定动作，但整体覆盖仍不足一半。':'伴手礼尚未稳定嵌入面见服务，组织之间的执行差异较明显。';return `当前范围已面见${r.met}套，伴手礼登记${r.gift}套，覆盖率${r.gift_rate}。${top.length?`覆盖较高的是${top.map(detail).join('、')}。`:''}${low.length?`覆盖相对较低的是${low.map(detail).join('、')}。`:''}${zero.length?`其中${zero.length}个组织已有面见但伴手礼覆盖为0。`:''}${judgement}伴手礼不单独代表面见质量，但可以反映情感连接是否融入日常业主经营。`;}
  function reviewGiftHtml(ctx){const r=ctx.root,rows=reviewGiftRows(ctx);return `<div class="review-report"><div class="review-summary-grid compact">${[['送礼登记',reviewNumber(r.gift)+'套'],['已见覆盖',r.gift_rate],['未送礼面见',reviewNumber(Math.max(0,r.met-r.gift))+'套']].map(([label,value])=>`<article class="review-summary-card"><span>${E(label)}</span><strong class="${String(value).includes('%')?'review-percent':''}">${E(value)}</strong></article>`).join('')}</div>${currentWeeklyReview()?'':'<div class="review-callout warm"><strong>从数据看伴手礼覆盖</strong><p>'+E(reviewGiftAnalysis(ctx))+'</p></div>'}${reviewMetricTable('各组织面见伴手礼覆盖',rows,'gift')}</div>`;}
  function reviewQualityGroup(ctx,row){const groups=ctx.quality?.groups||[];if(row._level===ctx.view.scope&&reviewRowName(row)===ctx.view.name)return ctx.quality?.summary;return groups.find(x=>x.scope===row._level&&(!row.region||x.region===row.region)&&(!row.store||row.store==='/'||x.store===row.store)&&(!row.group||row.group==='/'||x.group===row.group));}
  function reviewThemeAnalysis(topics,t){if(!t.total)return '当前范围暂无已面见房源，暂不能形成业务主题判断。';const byKey=Object.fromEntries(topics.map(x=>[x.key,x])),metric=key=>byKey[key]?`${byKey[key].label}${byKey[key].count}套（${M.pct(byKey[key].count,t.total)}）`:'' ,core=['P','M'].map(metric).filter(Boolean),forward=['R','V','E'].map(metric).filter(Boolean),corePeak=Math.max(Number(byKey.P?.count||0),Number(byKey.M?.count||0)),forwardPeak=Math.max(Number(byKey.R?.count||0),Number(byKey.V?.count||0),Number(byKey.E?.count||0)),feedbackRate=t.total?t.feedback/t.total:0,coverageNote=feedbackRate>=.8?'已能较完整地反映本月面见后的业务进展。':feedbackRate>=.5?'可以观察当前面见的主要业务倾向，仍需结合未录入反馈的房源判断。':'当前反馈样本仍有限，以下结论仅反映已录入房源。';let text=`当前已面见${t.total}套，其中${t.feedback}套录入反馈原文，覆盖率${M.pct(t.feedback,t.total)}，${coverageNote}`;if(core.length)text+=`${core.join('、')}，说明较多面见已经触及价格预期、出售意愿等业主核心决策信息。`;if(forward.length)text+=`${forward.join('、')}。`;if(corePeak>forwardPeak)text+='整体看，“了解业主信息”的动作明显多于连接具体客户、推动看房及形成委托的结果；从信息获取进一步转为可执行的业务机会，仍是下一阶段需要打开的空间。';else text+='当前反馈已经同时覆盖业主核心信息与具体客户、看房或委托进展，可继续沿逐套房源沉淀可复制做法。';return text;}
- function reviewQualityPanel(view){return '<details class="review-feedback-source"><summary>查看逐房面见反馈原文</summary>'+qualityPanel(view).replace(/<details class="quality-classification">[\s\S]*?<\/details>/,'')+'</details>';}
+ function reviewQualityPanel(view){
+  const latest=data()?.imports?.[0]?.as_of;
+  const supplement=currentWeeklyReview()&&root.WBWeeklyReview.current14()&&latest&&latest!=='2026-12-13'?'（系统明细截至'+E(latest)+'）':'';
+  return '<details class="review-feedback-source"><summary>查看逐房面见反馈原文'+supplement+'</summary>'+qualityPanel(view).replace(/<details class="quality-classification">[\s\S]*?<\/details>/,'')+'</details>';}
  function reviewQualityHtml(ctx){const q=ctx.quality,t=q?.summary||Q.summary([]),topics=reviewTopicRows(t),c=reviewChildren(ctx.progress,ctx.view),orgRows=[...c.primary,...c.secondary].map(row=>({row,q:reviewQualityGroup(ctx,row)})).filter(x=>x.q);
 
   return `<div class="review-report"><div class="review-summary-grid compact">${[['已面见',t.total+'套'],['有反馈原文',t.feedback+'套'],['反馈覆盖率',M.pct(t.feedback,t.total)],['原文待补',t.missing+'套']].map(([label,value])=>`<article class="review-summary-card"><span>${E(label)}</span><strong class="${String(value).includes('%')?'review-percent':''}">${E(value)}</strong></article>`).join('')}</div>${currentWeeklyReview()?`<div class="review-analysis-grid single"><article class="review-analysis-card"><h3>业务转化分项</h3><p>占比以已面见${t.total}套为基数。同一套房可涉及多类业务进展，各项不相加。</p><ol class="weekly-quality-topics">${topics.map((x,i)=>`<li data-topic="${x.key}"><span class="weekly-topic-number">${i+1}</span><span>${E(x.label)}</span><b>${x.count}套</b><em>${M.pct(x.count,t.total)}</em></li>`).join('')}</ol></article></div><div class="review-callout"><strong>业务推进重点</strong><p>${E(reviewBusinessInsight(topics,t))}</p></div>`:`<div class="review-analysis-grid single"><article class="review-analysis-card"><h3>业务经营主题</h3><p>同一套房可同时涉及多个主题，按房源去重后从高到低呈现。</p>${topics.map(x=>`<div class="review-analysis-row"><span>${E(x.label)}</span><b>${x.count}套</b><em class="review-percent">${M.pct(x.count,t.total)}</em></div>`).join('')||'<p>暂无主题数据</p>'}</article></div><div class="review-callout"><strong>从主题数据看业务转化</strong><p>${E(reviewThemeAnalysis(topics,t))}</p></div>`}${ctx.view.scope==='store'?`<div class="review-source-detail"><h3>本店逐套面见反馈</h3>${reviewQualityPanel(ctx.view)}</div>`:''}</div>`;
@@ -228,6 +239,7 @@
   return complete(ctx.d)?ctx.d:complete(ctx.d.companyProgress)?ctx.d.companyProgress:null;
  }
  function reviewCompanyStoreRows(ctx){
+  if(ctx.allRows)return ctx.allRows.filter(row=>row._level==='store');
   const company=reviewCompanySource(ctx);if(!company)return [];
   if(!ctx.warningCompanyRows)ctx.warningCompanyRows=M.table(company.housing,{},goals(),currentMonth,company.meetings||[],customerOptions(company)).rows.filter(row=>row._level==='store');
   return ctx.warningCompanyRows;
@@ -252,7 +264,7 @@
   return {bench,remind:reviewOrganizationRank(rows,limit,false).filter(row=>!benchNames.has(row.store)),single:null,focus:''};
  }
  function reviewGroupSets(ctx){
-  const global=reviewCompanySource(ctx),source=global||ctx.d,table=M.table(source.housing,{},goals(),currentMonth,source.meetings||[],{...customerOptions(source),includeAllLevels:true}),stores=new Map(table.rows.filter(row=>row._level==='store').map(row=>[row.store,row]));
+  const global=ctx.allRows||reviewCompanySource(ctx),source=global||ctx.d,table=ctx.allRows?{rows:ctx.allRows}:M.table(source.housing,{},goals(),currentMonth,source.meetings||[],{...customerOptions(source),includeAllLevels:true}),stores=new Map(table.rows.filter(row=>row._level==='store').map(row=>[row.store,row]));
   const valid=group=>!['','/','—','-','未分组','未填写','待补充'].includes(M.text(group)),groups=table.rows.filter(row=>row._level==='group'&&Number(row.stock)>0&&valid(row.group)).map(row=>({...row,storeStock:Number(stores.get(row.store)?.stock||0),stockShare:stores.get(row.store)?.stock>0?row.stock/stores.get(row.store).stock:0}));
   const inView=row=>(!ctx.s.region||row.region===ctx.s.region)&&(!ctx.s.store||row.store===ctx.s.store);
   return {benchmarkReady:!!global,benchmark:global?reviewOrganizationRank(groups,5,true,true):[],slow:groups.filter(row=>inView(row)&&row.storeStock>0&&row.stock*4>=row.storeStock&&Number(row.met)===0).sort((a,b)=>b.stockShare-a.stockShare||b.stock-a.stock||reviewOrganizationCompare(a,b,false))};
@@ -323,7 +335,7 @@
   const notes=(rows,tone)=>rows.map(row=>{const note=reviewSavedNotesHtml(ctx,row,true,tone);return note?`<article class="review-rank-card ${tone}"><span>${E(row.group)}</span>${note}</article>`:'';}).join('');
   return `<div class="review-group-analysis"><div class="review-subhead"><h3>店组表现分析</h3><p>标杆店组月度面见至少${M.groupBenchmarkMinimum}套，再按全司月度全盘面见率排序；同率依次看面见套数、面见次数，相同保留并列，达标不足5组按实际数量展示。进展偏慢店组须同时满足“店组在售套数÷本店在售套数≥25%”与“本月累计0面见”。</p></div>${benchmark}<div class="review-rank-grid">${notes(sets.benchmark,'benchmark')}</div>${slow}<div class="review-rank-grid">${notes(sets.slow,'reminder')}</div></div>`;
  }
- function reviewStoreDetail(ctx,row){if(!ctx.reviewStoreDetails)ctx.reviewStoreDetails=new Map();if(!ctx.reviewStoreDetails.has(row.store))ctx.reviewStoreDetails.set(row.store,M.table(ctx.d.housing,{region:row.region,store:row.store},goals(),currentMonth,ctx.d.meetings||[],customerOptions(ctx.d)).rows);return ctx.reviewStoreDetails.get(row.store);}
+ function reviewStoreDetail(ctx,row){if(ctx.allRows)return ctx.allRows.filter(r=>r.store===row.store);if(!ctx.reviewStoreDetails)ctx.reviewStoreDetails=new Map();if(!ctx.reviewStoreDetails.has(row.store))ctx.reviewStoreDetails.set(row.store,M.table(ctx.d.housing,{region:row.region,store:row.store},goals(),currentMonth,ctx.d.meetings||[],customerOptions(ctx.d)).rows);return ctx.reviewStoreDetails.get(row.store);}
  function reviewTopTopics(ctx,row,limit=2){const q=reviewQualityGroup(ctx,row);return Object.entries(F.labels).map(([key,label])=>({label,count:Number(q?.topics?.[key]||0)})).filter(x=>x.count>0).sort((a,b)=>b.count-a.count).slice(0,limit).map(x=>`${x.label}${x.count}套`);}
  function reviewGroupLabel(row,group,detail){const leaders={'御翠园店|御翠园店C组':'宋春杰团队'},special=leaders[`${row.store}|${group.group}`],advisors=detail.filter(x=>x._level==='advisor'&&x.group===group.group&&x.met>0).sort((a,b)=>b.met-a.met).slice(0,1).map(x=>x.name),people=special||advisors.length?special||`${advisors.join('、')}等伙伴`:'';return `${group.group}${people?`（${people}）`:''}`;}
  function reviewStoreInsight(ctx,row,tone){const detail=reviewStoreDetail(ctx,row),groups=detail.filter(x=>x._level==='group'&&x.stock>0);if(!groups.length)return '当前门店暂无可下钻的店组数据。';if(tone!=='reminder'){const lead=[...groups].sort((a,b)=>reviewOrganizationCompare(a,b,true))[0],topLead=[...groups].sort((a,b)=>(b.store_top_met+b.unit_top_met)-(a.store_top_met+a.unit_top_met)||reviewTopAverage(b)-reviewTopAverage(a))[0],topics=reviewTopTopics(ctx,lead),share=M.pct(lead.met,row.met);let text=`下钻到店组，${reviewGroupLabel(row,lead,detail)}贡献${lead.met}套，占全店面见量${share}；该组全盘面见${lead.met}套/在售${lead.stock}套，面见率${lead.met_rate}。`;if(topLead&&(topLead.store_top_met+topLead.unit_top_met)>0){if(topLead.group===lead.group)text+=`该组门店TOP面见${topLead.store_top_met}套/${topLead.store_top_stock}套，户型TOP面见${topLead.unit_top_met}套/${topLead.unit_top_stock}套。`;else text+=`TOP房推进以${reviewGroupLabel(row,topLead,detail)}更突出：门店TOP面见${topLead.store_top_met}套/${topLead.store_top_stock}套，户型TOP面见${topLead.unit_top_met}套/${topLead.unit_top_stock}套。`;}if(topics.length)text+=`反馈主要涉及${topics.join('、')}。`;return text;}const zero=[...groups].filter(x=>x.met===0).sort((a,b)=>b.stock-a.stock),weak=(zero.length?zero:[...groups].sort((a,b)=>reviewOrganizationCompare(a,b,false))).slice(0,2);if(zero.length){const stock=weak.reduce((sum,x)=>sum+x.stock,0),storeTopStock=weak.reduce((sum,x)=>sum+x.store_top_stock,0),unitTopStock=weak.reduce((sum,x)=>sum+x.unit_top_stock,0),topNote=storeTopStock||unitTopStock?`这些组包含门店TOP ${storeTopStock}套、户型TOP ${unitTopStock}套，当前同样尚未形成面见。`:'这些组当前无TOP房源，主要影响全盘覆盖，不直接用于判断TOP短板。';return `从数据下钻看，当前低覆盖主要集中在${weak.map(x=>reviewGroupLabel(row,x,detail)).join('、')}：合计在售${stock}套，目前0套面见。${topNote}`;}const first=weak[0],topics=reviewTopTopics(ctx,first);return `从数据下钻看，${reviewGroupLabel(row,first,detail)}当前全盘面见${first.met}套/在售${first.stock}套，面见率${first.met_rate}；门店TOP面见${first.store_top_met}套/${first.store_top_stock}套，户型TOP面见${first.unit_top_met}套/${first.unit_top_stock}套。${topics.length?`已有反馈主要涉及${topics.join('、')}，但整体覆盖仍不足。`:''}`;}
@@ -592,7 +604,7 @@ ${strategies}`;
   return lines.join('\n');
  }
  function reviewTextWithNovember(view=currentView){
-  if(currentMonth==='2026-12'&&root.WBWeeklyReview)return root.WBWeeklyReview.text(view,root.WBWeeklyReview.historical()||root.WBWeeklyReview.current14()?'':reviewText(view));
+  if(currentMonth==='2026-12'&&root.WBWeeklyReview)return root.WBWeeklyReview.text(view,root.WBWeeklyReview.historical()?'':reviewText(view));
   const sections=novemberClosingSections(view);
   if(sections)return closingReviewText(sections);
   const text=reviewText(view),ctx=reviewContext(view),marker='六、11月份目标及核心策略\n';
@@ -606,24 +618,14 @@ ${strategies}`;
   return text.slice(0,start)+marker+'以感恩连接为主题，将文化共识转化为全量顾客服务、在售业主面见和重点房源经营行动；管理方式升级为“组织进展＋逐套机会池”双层管理。\n\n'+reviewNovemberPlanTextV2(ctx);
  }
  function reviewDecember(view){
-  const weekly=root.WBWeeklyReview,archived=weekly.historical(),ctx=reviewContext(view),loaded=data()?.companyProgress||data(),cutoff=!weekly.current14()?'2026-12-06':loaded?.imports?.[0]?.as_of||'待导入';
+  const weekly=root.WBWeeklyReview,archived=weekly.historical(),ctx=reviewContext(view);
+  const period=weekly.current14()?'12月7日—13日':'12月1日—6日',cutoff=ctx?.d.imports[0]?.as_of||'待导入';
   if(ctx)currentView={...view,sections:[{id:'review-progress',blocks:[ctx.progress]}]};
   const waiting='<p class="ops-muted">正在读取系统数据，可点击上方刷新重新读取。</p>',source='<div class="ops-actions"><button class="btn primary" data-ops="copy-review">复制当前复盘</button></div>';
   const more=(label,body)=>'<details class="weekly-review-extra"><summary>'+E(label)+'</summary>'+body+'</details>';
-  if(weekly.current14()){
-   const parts=root.WBDec14Sections;
-   const details=ctx?more('查看系统进度明细 · '+cutoff,reviewProgressHtml(ctx)):waiting;
-   const quality=ctx?more('查看面见质量与送礼明细 · '+cutoff,reviewQualityHtml(ctx)+(view.scope!=='store'?reviewQualityPanel(view):'')+reviewGiftHtml(ctx)):'';
-   return hero('12月面见复盘 · '+view.name,'回顾12月7日—13日 · 本周执行12月14日—20日')+weekly.toolbar()+source+
-    block('review-progress','一、上周目标达成复盘',parts.results(view)+details)+
-    block('review-highlights','二、单店差异与标杆',parts.stores(view))+
-    block('review-actions','三、上周四项动作复盘',parts.actions(view)+quality)+
-    '<div id="company-week-plan-host"></div>'+
-    block('review-regional','六、基础运营机制',parts.mechanism(view)+more('大区及单店复盘记录','<div id="store-review-host"></div>'));
-  }
-  return hero('12月面见复盘 · '+view.name,'复盘周期：12月1日—6日'+(archived?' · 更新前版本':'')+' · 数据截至'+cutoff)+weekly.toolbar()+source+
-   block('review-progress','本月目标达成结果',(!archived?weekly.conclusion():'')+(ctx?reviewProgressHtml(ctx):waiting))+
-   block('review-gifts','面见伴手礼',(!archived?weekly.gifts():'')+(ctx?reviewGiftHtml(ctx):waiting))+
+  return hero('12月面见复盘 · '+view.name,'复盘周期：'+period+(archived?' · 更新前版本':'')+' · 数据截至'+cutoff)+weekly.toolbar()+source+
+   block('review-progress','本月目标达成结果',(!archived?weekly.conclusion(view):'')+(ctx?reviewProgressHtml(ctx):waiting))+
+   block('review-gifts','面见伴手礼',(!archived?weekly.gifts(view):'')+(ctx?reviewGiftHtml(ctx):waiting))+
    block('review-quality','面见质量与业务转化',(ctx?reviewQualityHtml(ctx):waiting)+(ctx&&view.scope!=='store'?reviewQualityPanel(view):'')+(!archived?weekly.quality():''))+
    block('review-highlights','标杆门店与重点提醒',(!archived?weekly.highlights(view):'')+(archived?'<div id="ops-review-highlights-content">'+(ctx?reviewHighlightsHtml(ctx):waiting)+'</div>':more('查看月度门店及店组数据分析','<div id="ops-review-highlights-content">'+(ctx?reviewHighlightsHtml(ctx):waiting)+'</div>')))+
    block('review-regional','大区周／月复盘',more('展开大区及单店复盘',(!archived?weekly.regional(view):weekly.editorNote('regional'))+more('单店复盘记录与后续补充','<div id="store-review-host"></div>')))+
@@ -1578,7 +1580,6 @@ TOP重点房源
   let nav=archiveMonth?(currentMode==='admin'?[['admin-archive','上传复盘文件'],['admin-archive-list','已归档文件']]:[['history-files','复盘文件']]):currentMode==='daily'?[['daily-progress','面见及礼物进展'],['daily-unmet-top','本月未面见TOP房'],['daily-met-houses','当月面见与正反馈'],['daily-message','公示话术'],['daily-package','公示资料包'],['daily-benchmark','全司面见标杆榜']]:currentMode==='review'?[['review-progress','本月目标达成结果'],['review-gifts','面见伴手礼'],['review-quality','面见质量与业务转化'],['review-highlights','标杆门店与重点提醒'],['review-actions',currentMonth==='2026-11'?'上周策略复盘与本周承接':Number(currentMonth.slice(5))+'月关键动作复盘'],['review-next',currentMonth==='2026-11'?'11月第二周目标及核心策略':'11月份目标及核心策略']]:currentMode==='expense'?[['expense-policy','统一分摊规则'],['expense-records','送礼明细底表'],['expense-summary','单店费用核销汇总'],...(scope().store?[['expense-tools','核账管理']]:[])]:[['admin-import','导入基础数据'],['admin-goals','本月门店目标'],['admin-history','更新与备份']];
   if(!archiveMonth&&currentMode==='review'&&currentMonth>'2026-11'&&root.WBStoreReviews)nav=nav.filter(([id])=>!['review-actions','review-next'].includes(id)).concat([['review-regional','大区周／月复盘']],root.WBCompanyWeekPlan?[['review-company-week-plan','全司周目标及核心策略']]:[]);
   if(!archiveMonth&&currentMode==='admin'&&currentMonth>='2026-12'&&C.project&&root.WBCompanyWeekPlan)nav.unshift(['admin-company-week-plan','全司周计划管理']);
-  if(currentMode==='review'&&currentMonth==='2026-12'&&root.WBWeeklyReview?.current14())nav=root.WBDec14.nav;
   const closing=currentMode==='review' && novemberClosingSections(view);
   if(closing)nav=closing.map(section=>[section.id,section.title]);
   else if(currentMode==='review'&&currentMonth==='2026-11')nav=nav.filter(([id])=>id!=='review-actions'&&id!=='review-next');
@@ -1590,10 +1591,10 @@ TOP重点房源
   const planHost=document.getElementById('company-week-plan-host'),planReview=currentMode==='review',planAdmin=currentMode==='admin'&&C.project;
   if(!archiveMonth&&planHost&&(planReview||planAdmin)&&currentMonth>'2026-11'&&root.WBCompanyWeekPlan){
    const weekly=currentMonth==='2026-12'?root.WBWeeklyReview:null;
-   const planRenderer=weekly?.current14()?{
-    renderSavedPlan:(row,info)=>root.WBDec14.render(row,info,view,false,{block,planModel:weekly.planModel,strategyHtml:weekly.strategyHtml}),
-    savedPlanText:(row,info)=>root.WBDec14.render(row,info,view,true,{planModel:weekly.planModel})
-   }:weekly?{renderSavedPlan:weekly.plan,savedPlanText:weekly.planText}:null;
+   const planRenderer=weekly?{
+    renderSavedPlan:(row,info)=>weekly.plan(row,{...info,view}),
+    savedPlanText:(row,info)=>weekly.planText(row,{...info,view})
+   }:null;
    root.WBCompanyWeekPlan.mount({host:planHost,month:currentMonth,cloud:C,notify,businessData:data()?.companyProgress||data(),readOnly:planReview,...(weekly?weekly.editorContext('company'):null),...(planReview?planRenderer:null),...(weekly&&planAdmin?{normalizeStrategyText:weekly.strategyForEditor}:null)});
   }else root.WBCompanyWeekPlan?.detach?.();
   if(C.configured&&!data()&&!state.loading&&!state.error)refresh();

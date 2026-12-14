@@ -27,8 +27,6 @@ BP将11—12月新挂牌未见房源按店拆分，与店总、店经理结合�
     updatedBy:'ChatGPT 协助整理',strategyText,
     calculation:{monthlyMet:99,monthlyTarget:294,remainingGap:195,remainingDays:18,periodDays:7,suggestedTarget:76},
     allocation:W.allocationPayload(W.allocateTargets(source,80))}};
-  const nav=[['review-progress','上周目标达成复盘'],['review-highlights','单店差异与标杆'],['review-actions','上周四项动作复盘'],
-    ['review-company-week-plan','本周目标与分解'],['review-strategy','本周核心策略'],['review-regional','基础运营机制']];
   const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function breakdown(payload,view,plain){
     const result=W.validateAllocation(payload.allocation,payload.target,payload.calculation);
@@ -66,23 +64,5 @@ BP将11—12月新挂牌未见房源按店拆分，与店总、店经理结合�
     list.push(table((all?'18家门店':totals.name)+'周目标 · 单位为套',assigned,all?'大区 · 门店':'门店'));
     return list.join(plain?'\n\n':'');
   }
-  function render(record,info,view,plain,helpers){
-    const row=record||plan,p=row.payload,m=helpers.planModel(row,{...info,companyTarget:info.companyTarget??300});
-    const goal='四、本周面见目标与分解',strategy='五、本周核心策略';
-    const rows=breakdown(p,view,plain);
-    const saved=W.validateAllocation(p.allocation,p.target,p.calculation);
-    const local=view.scope==='store'?saved?.stores.find(r=>r.store===(view.store||view.name)):
-      view.scope==='region'?saved?.regions.find(r=>r.region===(view.region||view.name)):null;
-    const base=local?.monthlyMet??m.baseline,goalValue=local?.weeklyTarget??m.target;
-    const cumulative=local?base+goalValue:m.cumulative,scope=local?view.name:'全司';
-    const rate=local&&local.monthlyTarget?(100*cumulative/local.monthlyTarget).toFixed(2)+'%':m.rate;
-    const intro=scope+' · 12月14日—20日',target=goalValue===null?'待确认':goalValue+'套',cum=cumulative===null?'待确认':cumulative+'套';
-    const explanation=local?'全司目标依据｜'+m.quantitative:m.quantitative;
-    const note=record?'':info.loading?'正在同步共享计划，当前展示复盘时的目标。':'当前展示12月14日复盘时的目标。';
-    if(plain)return [goal,intro+'｜月累计'+base+'套，本周净增目标'+target+'，周末累计目标'+cum+'（'+(rate||'—')+'）',explanation,rows,strategy,m.strategy].join('\n\n');
-    const cards=[['周初月累计',base+'套','截至'+p.sourceAsOf.slice(5).replace('-','月')+'日'],['本周净增目标',target,'12月14日—20日'],['周末累计目标',cum,'月目标达成 '+(rate||'—')]];
-    const body='<div class="weekly-review-meeting d14-plan" data-weekly-saved-plan><span class="weekly-review-kicker">'+intro+'</span><div class="weekly-review-goals">'+cards.map(([l,v,n])=>'<article><span>'+escape(l)+'</span><strong>'+escape(v)+'</strong><small>'+escape(n)+'</small></article>').join('')+'</div>'+[note,...explanation.split(/\n+/)].filter(Boolean).map(s=>'<p>'+escape(s)+'</p>').join('')+rows+'</div>';
-    return helpers.block(nav[3][0],goal,body)+helpers.block(nav[4][0],strategy,'<div class="weekly-review-meeting d14-strategy">'+helpers.strategyHtml(m.strategy)+'</div>');
-  }
-  root.WBDec14={id,plan,nav,render};
+  root.WBDec14={id,plan,breakdown};
 })(typeof window==='object'?window:globalThis);
