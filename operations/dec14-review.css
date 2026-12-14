@@ -16,3 +16,38 @@
 @media(max-width:1349px){.d14-strategy .weekly-review-action-grid{grid-template-columns:1fr;gap:10px}}
 @media(max-width:760px){.d14-plan,.d14-strategy{padding:12px;margin:10px 0}.d14-allocation th:first-child{padding-left:8px;white-space:normal;max-width:108px;min-width:96px}.d14-plan .weekly-review-goals article{padding:12px}.d14-plan .weekly-review-goals strong{font-size:24px}}
 @media print{.d14-scroll{overflow:visible}.d14-scroll .d14-allocation{min-width:0;font-size:9px}.d14-allocation :is(th,td){padding:5px 3px}.d14-allocation th:first-child{position:static}.d14-allocation tr,.d14-strategy article{break-inside:avoid}}
+
+/* 本期单店周进展与月度排名分开呈现，窄屏按门店阅读。 */
+.d14-focus .weekly-review-store-grid{grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));margin:12px 0 18px}
+.d14-focus .weekly-review-store-grid .weekly-review-store{padding:15px 18px}
+.d14-focus .weekly-review-store .weekly-review-extra{padding:9px 12px;margin:10px 0}
+.d14-focus .d14-tag{display:inline-block;font-size:12px;line-height:1.65;font-weight:500;background:#f3eefb;border-radius:5px;padding:1px 7px;margin:3px 5px 1px 0;color:#69498a}
+.d14-focus-wrap{border:1px solid #e7e1ee;border-radius:10px;overflow:hidden}
+.d14-focus-wrap table{width:100%;min-width:0;table-layout:fixed;text-align:left;white-space:normal;font-size:14px;line-height:1.6;border-collapse:collapse}
+.d14-focus-wrap :is(td,th){background:#fff;color:#473954;text-align:left;padding:12px;border:0;white-space:normal;vertical-align:middle}
+.d14-focus-wrap thead th{background:#f5f1fa;color:#644c7c;font-size:13px}
+.d14-focus-wrap tr+tr>*{border-top:1px solid #eee8f4}
+.d14-focus-wrap thead th:first-child{width:25%}
+.d14-focus-wrap tr>:nth-child(2),.d14-focus-wrap tr>:nth-child(3){width:10%;text-align:center;font-variant-numeric:tabular-nums}
+.d14-focus-wrap tbody tr>:nth-child(3){font-weight:750;color:#7139a0;font-size:16px}
+.d14-focus-wrap .reminder .d14-tag:first-child{background:#ffedee;color:#963344}
+.d14-focus-wrap .reminder td:nth-child(2){color:#963344;font-weight:700}
+.d14-focus .weekly-review-source{margin:14px 0 0}
+.weekly-review-action-grid .d14-lead{grid-column:1/-1;background:#fdfbff}
+.d14-evidence{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.d14-evidence>div{background:white;border:1px solid #eee7f5;border-radius:10px;padding:15px 18px}
+.d14-evidence>div:nth-child(4){grid-column:span 2}
+.d14-evidence>div:last-child{background:#f4f8f6}
+.d14-evidence h4{font-size:15px;margin:0 0 6px}
+.d14-evidence p{font-size:14px;line-height:1.75;margin:4px 0}
+@media(max-width:1060px){
+ .d14-evidence{grid-template-columns:1fr;gap:8px}
+ .d14-evidence>div:nth-child(4){grid-column:auto}
+ .d14-focus-wrap,.d14-focus-wrap :is(table,tbody){display:block;border:0}
+ .d14-focus-wrap thead{position:absolute;clip-path:inset(100%);height:1px;width:1px;overflow:hidden}
+ .d14-focus-wrap tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:12px;border:1px solid #eee8f4;border-radius:9px;margin:10px 0}
+ .d14-focus-wrap tbody tr>:is(td,th){display:block;border:0;padding:4px;text-align:left;width:auto;font-size:14px}
+ .d14-focus-wrap tr>:is(th,td:nth-child(n+4)){grid-column:1/-1}
+ .d14-focus-wrap td::before{content:attr(data-label) " ";color:#77628c;font-size:12px;font-weight:600}
+}
+@media print{.d14-evidence>div,.d14-watch{break-inside:avoid}.weekly-review-action-grid .d14-lead{break-inside:auto}}

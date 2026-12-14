@@ -328,10 +328,11 @@
   const sets=reviewGroupSets(ctx),describe=row=>`${row.group}｜经理${managerName(row)}：面见${row.met}/${row.stock}套，面见率${row.met_rate}；在售占本店${M.pct(row.stock,row.storeStock)}（${row.stock}/${row.storeStock}套）`;
   return `标杆店组｜全司店组排名TOP5（月度面见至少${M.groupBenchmarkMinimum}套，按全盘面见率排序）：\n${sets.benchmarkReady?sets.benchmark.map(row=>`第${row.reviewRank}名 ${describe(row)}${reviewSavedNotesText(ctx,row,true,'benchmark')?'\n'+reviewSavedNotesText(ctx,row,true,'benchmark'):''}`).join('\n')||'当前暂无达到'+M.groupBenchmarkMinimum+'套入选门槛的店组。':'全司18家门店数据未完整，暂不生成全司排名。'}\n\n进展偏慢店组｜在售占本店≥25%且本月0面见：\n${sets.slow.map(row=>describe(row)+(reviewSavedNotesText(ctx,row,true,'reminder')?'\n'+reviewSavedNotesText(ctx,row,true,'reminder'):'')).join('\n')||'当前范围暂无符合条件的店组。'}`;
  }
- function reviewGroupAnalysisHtml(ctx){
+ function reviewGroupAnalysisHtml(ctx,metricsOnly=false){
   const sets=reviewGroupSets(ctx),table=(title,rows,benchmark)=>`<div class="review-table-card"><h3>${E(title)}</h3><div class="review-table-scroll"><table class="review-tier-table" aria-label="${E(title)}"><thead><tr>${benchmark?'<th>排名</th>':''}<th>大区</th><th>门店</th><th>店组</th><th>经理</th><th>面见量／在售</th><th>全盘面见率</th><th>在售占本店</th></tr></thead><tbody>${rows.map(row=>`<tr>${benchmark?`<td>${row.reviewRank}</td>`:''}<td>${E(row.region)}</td><td>${E(row.store)}</td><td>${E(row.group)}</td><td>${E(managerName(row))}</td><td>${row.met}/${row.stock}套</td><td>${E(row.met_rate)}</td><td>${E(M.pct(row.stock,row.storeStock))}（${row.stock}/${row.storeStock}套）</td></tr>`).join('')}</tbody></table></div></div>`;
-  const benchmark=sets.benchmarkReady?sets.benchmark.length?table('标杆店组｜全司店组排名TOP5',sets.benchmark,true):'<p class="ops-muted">当前暂无达到'+M.groupBenchmarkMinimum+'套入选门槛的店组。</p>':'<p class="ops-notice">全司18家门店数据未完整，暂不生成全司店组排名。</p>';
-  const slow=sets.slow.length?table('进展偏慢店组',sets.slow,false):'<p class="ops-muted">当前范围暂无符合“在售占本店≥25%且本月0面见”的店组。</p>';
+  const benchmark=sets.benchmarkReady?sets.benchmark.length?table(metricsOnly?'全司店组｜月度全盘面见率前5名':'标杆店组｜全司店组排名TOP5',sets.benchmark,true):'<p class="ops-muted">当前暂无达到'+M.groupBenchmarkMinimum+'套入选门槛的店组。</p>':'<p class="ops-notice">全司18家门店数据未完整，暂不生成全司店组排名。</p>';
+  const slow=sets.slow.length?table(metricsOnly?'本月面见0套且在售占本店≥25%的店组':'进展偏慢店组',sets.slow,false):'<p class="ops-muted">当前范围暂无符合“在售占本店≥25%且本月0面见”的店组。</p>';
+  if(metricsOnly)return `<div class="review-group-analysis"><div class="review-subhead"><h3>店组月度数据</h3><p>全司店组排名仅统计月度面见至少${M.groupBenchmarkMinimum}套的店组。面见率相同时依次按面见套数、面见次数排序，均相同则并列。</p></div>${benchmark}${slow}</div>`;
   const notes=(rows,tone)=>rows.map(row=>{const note=reviewSavedNotesHtml(ctx,row,true,tone);return note?`<article class="review-rank-card ${tone}"><span>${E(row.group)}</span>${note}</article>`:'';}).join('');
   return `<div class="review-group-analysis"><div class="review-subhead"><h3>店组表现分析</h3><p>标杆店组月度面见至少${M.groupBenchmarkMinimum}套，再按全司月度全盘面见率排序；同率依次看面见套数、面见次数，相同保留并列，达标不足5组按实际数量展示。进展偏慢店组须同时满足“店组在售套数÷本店在售套数≥25%”与“本月累计0面见”。</p></div>${benchmark}<div class="review-rank-grid">${notes(sets.benchmark,'benchmark')}</div>${slow}<div class="review-rank-grid">${notes(sets.slow,'reminder')}</div></div>`;
  }
@@ -344,9 +345,9 @@
   const direction=tone==='benchmark'?'较高':tone==='reminder'?'较低':'当前';
   return `月度全盘面见${row.met}套/在售${row.stock}套，面见率${row.met_rate}，在当前比较范围内覆盖${direction}；目标完成率${reviewCompletion(row)}。门店TOP和户型TOP覆盖作为补充观察，不替代全盘面见率排序。`;
  }
- function reviewRankCard(ctx,row,tone,reason){
+ function reviewRankCard(ctx,row,tone,reason,metricsOnly=false){
   const progress=currentMonth==='2026-11'?`<p>${E(`目标进度：面见${row.met}套 / 目标${row._target??'待确认'}套，完成率${reviewCompletion(row)}；面见次数${meetingValue(row)}次`)}</p>`:'';
-  return `<article class="review-rank-card ${tone}"><span>${E(reviewRowName(row))}</span><div class="review-rank-metrics">${progress}<p>${E(reviewMetricSentence('全盘',row.met,row.stock,row.met_rate))}</p><p>${E(reviewMetricSentence('门店TOP',row.store_top_met,row.store_top_stock,row.store_top_rate))}</p><p>${E(reviewMetricSentence('户型TOP',row.unit_top_met,row.unit_top_stock,row.unit_top_rate))}</p></div>${reviewSavedNotesHtml(ctx,row,false,tone)}</article>`;
+  return `<article class="review-rank-card ${tone}"><span>${E(reviewRowName(row))}</span><div class="review-rank-metrics">${progress}<p>${E(reviewMetricSentence('全盘',row.met,row.stock,row.met_rate))}</p><p>${E(reviewMetricSentence('门店TOP',row.store_top_met,row.store_top_stock,row.store_top_rate))}</p><p>${E(reviewMetricSentence('户型TOP',row.unit_top_met,row.unit_top_stock,row.unit_top_rate))}</p></div>${metricsOnly?'':reviewSavedNotesHtml(ctx,row,false,tone)}</article>`;
  }
  function reviewSingleTone(ctx,row){
   if(!row)return 'neutral';const edition=reviewPracticeEdition(ctx);if(edition&&reviewApprovedPractice(ctx,row))return 'benchmark';const all=reviewCompanyStoreRows(ctx);if(!all.length)return 'neutral';
@@ -356,7 +357,16 @@
  }
  function reviewHighlightsHtml(ctx){
   if(ctx.archived)return ctx.archiveHighlightsHtml;
-  const sets=reviewHighlightSets(ctx),groups=reviewGroupAnalysisHtml(ctx);
+  const metricsOnly=currentWeeklyReview()&&root.WBWeeklyReview.current14();
+  const sets=reviewHighlightSets(ctx),groups=reviewGroupAnalysisHtml(ctx,metricsOnly);
+  if(metricsOnly){
+   const region=ctx.view.scope==='region';
+   const section=(title,rows,tone,description='')=>`<div class="review-rank-section"><h3>${E(title)}</h3>${description?`<p class="review-footnote">${E(description)}</p>`:''}<div class="review-rank-grid">${rows.map(row=>reviewRankCard(ctx,row,tone,null,true)).join('')||'<p class="ops-muted">当前范围暂无符合条件的门店。</p>'}</div></div>`;
+   const cards=sets.single?section('本店月度面见率',[sets.single],reviewSingleTone(ctx,sets.single)):
+    section('门店月度全盘面见率｜'+(region?'第一名':'前3家'),sets.bench,'benchmark','按全盘面见率排名。同率依次看面见套数、面见次数，均相同则并列。门店TOP和户型TOP面见率不参与排名。')+
+    section('门店月度全盘面见率｜'+(region?'最后一名':'后3家'),sets.remind,'reminder');
+   return `<div class="review-report">${cards}${groups}</div>`;
+  }
   if(sets.single){const row=sets.single,tone=reviewSingleTone(ctx,row),status=tone==='benchmark'?(sets.practiceEdition?'本期标杆做法分享':'本月面见率标杆门店'):tone==='reminder'?'本月面见率进展偏慢门店':'本店月度表现';return `<div class="review-report"><div class="review-rank-grid">${reviewRankCard(ctx,row,tone,status+'：'+reviewRankReason(row,tone))}</div>${groups}${reviewOpportunityHtml(ctx)}</div>`;}
   const limit=ctx.view.scope==='region'?1:3,heading=sets.practiceEdition?'标杆门店｜有效做法萃取':`标杆门店｜月度全盘面见率${limit===1?'第一名':'TOP3'}`,rule=sets.practiceEdition?'本期分享目标与房商机咬合、用心服务与店总氛围带动三项做法；各店月度进展同步呈现。':'统一依据：月度全盘面见率优先；同率依次按面见套数、面见次数排序；相同保留并列。目标完成率与双TOP覆盖单独呈现，不改变排名。',empty=sets.practiceEdition?'当前范围暂无本期已发布的标杆做法。':'当前范围暂无已有面见的标杆门店。';
   return `<div class="review-report"><div class="review-rank-section"><h3>${E(heading)}</h3><p class="review-footnote">${E(rule)}</p><div class="review-rank-grid">${sets.bench.map(row=>reviewRankCard(ctx,row,'benchmark',reviewRankReason(row,'benchmark'))).join('')||`<p class="ops-muted">${E(empty)}</p>`}</div></div><div class="review-rank-section"><h3>进展偏慢门店｜月度全盘面见率${limit===1?'最后一名':'倒数3家'}</h3><div class="review-rank-grid">${sets.remind.map(row=>reviewRankCard(ctx,row,'reminder',reviewRankReason(row,'reminder'))).join('')||'<p class="ops-muted">当前范围暂无可独立列出的进展偏慢门店。</p>'}</div></div>${groups}${reviewOpportunityHtml(ctx)}</div>`;
