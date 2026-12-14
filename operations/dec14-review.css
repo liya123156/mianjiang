@@ -1,0 +1,18 @@
+.d14-plan,.d14-strategy{min-width:0;font-size:14px;line-height:1.8}
+.d14-plan h3{margin:22px 0 8px;font-size:16px}
+.d14-plan .d14-note{color:#625274;margin:12px 0}
+.d14-scroll{overflow-x:auto;border:1px solid #e4dced;border-radius:11px;margin-bottom:14px;background:white}
+.d14-scroll .d14-allocation{width:100%;min-width:950px;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums;border-collapse:separate;border-spacing:0}
+.d14-allocation :is(th,td){padding:10px 9px;text-align:center;border:0;border-bottom:1px solid #eee8f2;background:#fff}
+.d14-allocation th:first-child{position:sticky;left:0;z-index:1;text-align:left;padding-left:14px}
+.d14-allocation thead th{color:#675074;background:#f4f0f9}
+.d14-allocation tbody tr:last-child>*{border-bottom:0}
+.d14-allocation tbody :is(th,td):nth-child(6){background:#f3eaff;color:#7339a8;font-weight:800;font-size:15px}
+.d14-allocation thead th:nth-child(6){background:#e3ccff;color:#5d268f}
+.d14-allocation tbody td:nth-child(7){color:#524269;font-weight:700}
+.d14-allocation .d14-total:last-child>*{background:#f8f4fc;font-weight:700}
+.d14-allocation .d14-store:hover>*{background:#f9f6fc}
+@media(min-width:1350px){.d14-strategy .weekly-review-action-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:1349px){.d14-strategy .weekly-review-action-grid{grid-template-columns:1fr;gap:10px}}
+@media(max-width:760px){.d14-plan,.d14-strategy{padding:12px;margin:10px 0}.d14-allocation th:first-child{padding-left:8px;white-space:normal;max-width:108px;min-width:96px}.d14-plan .weekly-review-goals article{padding:12px}.d14-plan .weekly-review-goals strong{font-size:24px}}
+@media print{.d14-scroll{overflow:visible}.d14-scroll .d14-allocation{min-width:0;font-size:9px}.d14-allocation :is(th,td){padding:5px 3px}.d14-allocation th:first-child{position:static}.d14-allocation tr,.d14-strategy article{break-inside:avoid}}

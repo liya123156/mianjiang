@@ -1,0 +1,37 @@
+/* 仅用于12月14日复盘，内嵌在既有的周复盘板块中。 */
+.d14s{font-size:14px;line-height:1.75;color:#43394d;font-variant-numeric:tabular-nums;min-width:0}
+.d14s .d14s-lead,.d14s .d14s-case{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 15px;margin:0 0 8px}
+.d14s .d14s-lead strong,.d14s .d14s-case strong{font-size:15px;color:#60417c}
+.d14s .d14s-case{border-top:1px solid #e7dfef;padding-top:16px;margin:12px 0 2px}
+.d14s .d14s-case strong{font-size:16px}
+.d14s .d14s-case span{font-weight:600;color:#69507c}
+.d14s .d14s-note{font-size:13px;color:#71647e;margin:4px 0 9px}
+.d14s .d14s-facts{display:flex;flex-wrap:wrap;justify-content:space-around;gap:6px 18px;background:#f7f2fc;border-radius:9px;color:#674087;padding:11px 14px;margin:10px 0}
+.d14s .d14s-facts b{font-weight:600}
+.d14s .d14s-row,.d14s .d14s-learn,.d14s .d14s-step{display:grid;grid-template-columns:10.1em minmax(0,1fr);gap:0 14px;align-items:baseline;padding:8px 0}
+.d14s .d14s-row+.d14s-row{border-top:1px solid #eee9f4}
+.d14s .d14s-row strong,.d14s .d14s-step strong,.d14s .d14s-learn strong{color:#634779;font-size:14px;line-height:inherit}
+.d14s .d14s-step,.d14s .d14s-learn{grid-template-columns:7.25em minmax(0,1fr);padding:4px 0}
+.d14s .d14s-learn{margin:6px 0 0;border-left:3px solid #ac90cf;background:#fcfaff;padding:8px 12px}
+.d14s .d14s-wrap{overflow-x:auto;max-width:100%;margin:10px 0;border:1px solid #e7deef;border-radius:9px}
+.d14s .d14s-wrap table{min-width:660px;width:100%;margin:0;border:0;table-layout:auto;border-spacing:0;border-collapse:collapse;font-size:14px;color:#443850}
+.d14s .d14s-wrap th,.d14s .d14s-wrap td{position:static;background:#fff;border:0;padding:9px 13px;text-align:left;white-space:normal;vertical-align:middle;font-size:inherit;line-height:1.6;height:auto}
+.d14s .d14s-wrap th{font-weight:600;color:#5a406e;white-space:nowrap}
+.d14s .d14s-wrap thead th{font-size:13px;background:#f4eff9}
+.d14s .d14s-wrap tbody tr+tr>*{border-top:1px solid #eee8f5}
+.d14s .d14s-numbers tr>*:not(:first-child){text-align:right;white-space:nowrap}
+.d14s .d14s-numbers tr>:nth-child(5){font-weight:700;color:#683e85;background:#faf6fe}
+.d14s .d14s-reasons tr>:nth-child(2){white-space:nowrap}
+.d14s .d14s-reasons tr>:nth-child(n+3){width:40%}
+@media(max-width:720px){
+  .d14s .d14s-row,.d14s .d14s-step,.d14s .d14s-learn{grid-template-columns:minmax(0,1fr);row-gap:2px}
+  .d14s .d14s-facts{display:grid;justify-content:start;padding:10px 12px;gap:4px}
+  .d14s .d14s-wrap th,.d14s .d14s-wrap td{padding:8px 10px}
+  .d14s .d14s-wrap table{min-width:570px;font-size:13px}
+}
+@media print{
+  .d14s .d14s-wrap{overflow:visible}
+  .d14s .d14s-wrap table{min-width:0}
+  .d14s .d14s-wrap th,.d14s .d14s-wrap td{font-size:11px;padding:5px 7px}
+  .d14s .d14s-row,.d14s .d14s-step,.d14s .d14s-wrap tr{break-inside:avoid}
+}

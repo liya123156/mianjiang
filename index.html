@@ -133,6 +133,8 @@
 <link rel="stylesheet" href="operations/store-reviews.css?v=20261116-rate-review-01">
 <link rel="stylesheet" href="operations/company-week-plan.css?v=20261116-public-week-report-01">
 <link rel="stylesheet" href="operations/weekly-review.css?v=20261207-review-03">
+<link rel="stylesheet" href="operations/dec14-sections.css?v=20261214-01">
+<link rel="stylesheet" href="operations/dec14-review.css?v=20261214-01">
 </head>
 <body>
 <a class="skip" href="#content">跳到复盘正文</a>
@@ -213,8 +215,11 @@
 <script src="operations/expense-order-ui.js?v=20261204-gift-order"></script>
 <script src="operations/review-baseline-december.js?v=20261207-review-03"></script>
 <script src="operations/weekly-review-content.js?v=20261207-review-03"></script>
-<script src="operations/weekly-review.js?v=20261207-review-03"></script>
-<script src="operations/ui.js?v=20261211-new-listing-spotlight-04"></script>
+<script src="operations/dec14-sections.js?v=20261214-01"></script>
+<script src="operations/dec14-review.js?v=20261214-01"></script>
+<script src="operations/week-progress-dec14.js?v=20261214-01"></script>
+<script src="operations/weekly-review.js?v=20261214-01"></script>
+<script src="operations/ui.js?v=20261214-01"></script>
 <script>
 'use strict';
 let progressImageUrl = '';
@@ -230,6 +235,7 @@ function progressRateValue(row, key) {
 function hasProgressRanks(block) { return (block.rows || []).some(row => ['met_rate','store_top_rate','unit_top_rate'].some(key => progressRateSymbol(row, key))); }
 function progressHasAccompaniment(block) { return (block.columns || []).some(c=>c.key==='store_top_head_met'||c.key==='unit_top_manager_met'); }
 function progressAccompanimentZero(row,key) {
+  if(key==='week_gain' && row._weekWarning==='zero')return true;
   return ['store_top_head_share','unit_top_manager_share'].includes(key) && /^0(?:\.0+)?\s*%$/.test(String(row[key] ?? '').trim());
 }
 function allocationCaption(group) {
@@ -336,7 +342,7 @@ function createProgressImage(view, block, month, meta) {
     for(const i of indices)cell(plan.columns[i].label,plan.x[i],headerTop+groupHeight,plan.widths[i],leafHeight,fill,'#44334e',18,true);
   }
   const rowFills={company:'#ece0f1',region:'#f5e9ee',store:'#f0edf7',group:'#eef5e8',advisor:'#fffefa'};
-  const rateKeys=new Set(['target_rate','met_rate','gift_rate','store_top_rate','unit_top_rate','store_top_head_rate','store_top_head_share','unit_top_manager_rate','unit_top_manager_share']);
+  const rateKeys=new Set(['week_rate','target_rate','met_rate','gift_rate','store_top_rate','unit_top_rate','store_top_head_rate','store_top_head_share','unit_top_manager_rate','unit_top_manager_share']);
   let rowY=headerTop+groupHeight+leafHeight;
   for(let ri=0;ri<plan.rows.length;ri++){
     const row=plan.rows[ri],y=rowY,rowHeight=rowHeights[ri];rowY+=rowHeight;
@@ -550,7 +556,7 @@ function renderTable(block) {
   tableModels.set(id, {block,tabs,active:0,expanded:false});
   const max = Number(block.maxRows);
   const isProgress = block.variant === 'progress';
-  const rateKeys = new Set(['target_rate','met_rate','gift_rate','store_top_rate','unit_top_rate','store_top_head_rate','store_top_head_share','unit_top_manager_rate','unit_top_manager_share']);
+  const rateKeys = new Set(['week_rate','target_rate','met_rate','gift_rate','store_top_rate','unit_top_rate','store_top_head_rate','store_top_head_share','unit_top_manager_rate','unit_top_manager_share']);
   const zeroBases = {met:'stock', store_top_met:'store_top_stock', unit_top_met:'unit_top_stock'};
   const allowedLevels = ['company','region','store','group','advisor'];
   const defaultGroups = [
