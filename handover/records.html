@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#f7f7fc">
+<title>在售业主面见 · 项目交接中心</title><link rel="stylesheet" href="style.css?v=20261215-5"><link rel="stylesheet" href="shared-records.css?v=20261214-1"><script>
+if(!location.hash)history.replaceState(null,'',location.pathname+location.search+'#check');
+</script><style>
+#return7{display:inline-flex;align-items:center;margin-bottom:14px;font-weight:600;color:#6845b9;text-decoration:none;padding:5px 0}
+#return7:hover{text-decoration:underline}
+</style></head>
+<body>
+<aside id="rail"></aside>
+<div id="body">
+<header id="top"></header>
+<main id="main" tabindex="-1"><a id="return7" href="./#map">‹　返回七关地图</a><div id="lesson"></div><section id="check" class="pane" hidden></section></main>
+</div>
+<dialog id="pop" aria-labelledby="dt"></dialog>
+<div id="toaster" role="status"></div>
+<noscript>请启用 JavaScript 查看交接中心、项目问答及交接记录。</noscript>
+<script src="../operations/cloud-config.js"></script>
+<script src="source.js?v=20261215-5"></script>
+<script src="content.js?v=20261215-4"></script>
+<script src="shared-records.js?v=20261214-1"></script>
+<script src="app.js?v=20261215-5"></script>
+<script>
+(function(){
+ function integrate(){
+   if(location.hash==='#home'||location.hash==='#flow'||location.hash==='#map'){
+     location.replace('./#map');return;
+   }
+   document.querySelectorAll('a[href="#home"],a[href="#flow"]').forEach(a=>a.setAttribute('href','./#map'));
+   const help=['task1-1','task6-3','task6-1','task2-1','task2-2','stage4','task6-1','task7-1','calendar'];
+   document.querySelectorAll('#acceptance .ck a').forEach((a,i)=>{if(help[i])a.href='./#'+help[i]});
+ }
+ integrate();window.addEventListener('hashchange',integrate);
+})()
+</script></body></html>
