@@ -2,6 +2,7 @@
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;");
 const paths={
+download:'M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4',
 home:'M3 10 12 3l9 7v9a2 2 0 0 1-2 2h-5v-7h-4v7H5a2 2 0 0 1-2-2z',
 mission:'M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1zm0 0v14',
 flow:'M8 3H4a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1zm8 12h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1zM13 6h3a2 2 0 0 1 2 2v3M6 13v3a2 2 0 0 0 2 2h3',
@@ -406,7 +407,8 @@ function detailedSteps(k){
  const d=workDetail[k],n=stages[k];
  const jump={
  'strategy1':link('weekly~case0','查看净增 80 套的测算案例','textlink','file'),
- 'daily3':link('base~skill','查看标杆采访清单','textlink','file'),
+ 'strategy3':link('base~skill','面见小标杆萃取 Skill 与采访清单','textlink','download'),
+ 'daily3':link('base~skill','面见小标杆萃取 Skill 与采访清单','textlink','download'),
  'support3':link('support~archive','查看圣诞伴手礼和 Jenny 店总案例','textlink','case'),
  'launch2':link('launch~case0','查看 5 段 BP 部门群原话','textlink','case'),
  'weekly3':link('mission~december','从 12 月周目标看到单店分工','textlink','file'),
@@ -434,8 +436,18 @@ function workflow(k){
 }
 
 const entry=id=>qa.find(i=>i.id===id);
+
+function skillZip(){
+ return `<a class="primary" href="files/owner-meeting-benchmark-skill-v1.1.zip" download="面见小标杆萃取Skill_V1.1_脱敏版.zip">${ic('download')}下载 Skill 包（ZIP）</a>`
+}
+function skillDownloads(){
+ return `<div class="skillBundle">
+    <div class="skillLead"><div><b>面见小标杆萃取 Skill · V1.1</b><small>共 6 份文件，校验案例已脱敏</small></div>${skillZip()}</div>
+    <div class="skillExtras"><a class="textlink" href="files/bp-interview-questions-v1.1.txt" download="BP面见小标杆采访问题清单_V1.1.txt">${ic('download')}BP 采访清单（15 问）</a><a class="textlink" href="files/bp-skill-guide-v1.1.txt" download="面见小标杆萃取Skill_使用说明_V1.1.txt">${ic('download')}使用说明与示范指令</a></div>
+ </div>`
+}
 function base(){return sideHead('base','在这里查取数步骤、指标和模板，到面见工作台导入数据、更新复盘。','下载日期可能晚于业务截止日。范围或时间选错，会影响门店进展和周净增。')+
-`<div class="bar">${link('weekly','周一复盘步骤','textlink','chart')}<a href="${official}" target="_blank" rel="noopener" class="primary">${ic('screen')}打开面见工作台</a></div>`+
+`<div class="bar">${link('weekly','周一复盘步骤','textlink','chart')}${link('base~skill','面见 Skill 包与采访清单','outline','download')}<a href="${official}" target="_blank" rel="noopener" class="primary">${ic('screen')}打开面见工作台</a></div>`+
 '<div class="card stepsBox">'+step(0,'下载、导入并核对数据',fold('邮箱下载哪两份表？在哪里上传？',sourceTable(workDetail.weekly.tables[0],'邮箱原始文件名')+p('在面见工作台进入「数据管理」，找到「导入全司基础数据」。确认月份、业务截止日，选择两份文件并点「读取并核对文件」。导出日期和业务截止日可能不同。')+p('例如 2026 年 12 月 14 日周一下载的文件，对应的业务截止日为 12 月 13 日。查看本期复盘确认更新成功。')+mats(['pic:10','pic:11']),'','mail')+dataDetail([0,1,2,3])+
 fold('面见套数、次数、净增和达成率怎么算？',pairList([['套数与次数','同范围按房源 ID 去重算套数。复见增加次数，月内同套不重复增加覆盖。'],['周净增','同月当前累计套数减上周末累计套数。跨月分段，核对补录和退出统计的房源。'],['面见率','本月已见去重套数 ÷ 对应在售套数。门店 TOP 与户型 TOP 可能重合，不直接相加。'],['目标达成率','本月已见套数 ÷ 月目标套数。与当月已过天数占比对照。周达成按当期确认的周目标口径核对。']])+sourceTable(workDetail.metric,'统计依据与易混淆的地方'),'','metric')+
 fold('结果不一致或数据没有更新时怎么办？',p('先查底表所属月份、业务截止日和统计范围，再核对房源编号、面见时间、重复事件及 TOP 标签。周净增异常时，对比前后两期的房源名单。未核实的业务数据不要发到群里。')+p('首次接手需实际验证邮箱取数、工作台导入权限和保存后的结果。正式权限与本期费用标准需在业务端确认。')))+
@@ -446,8 +458,14 @@ step(1,'按任务选择模板与物料',dataDetail([4,5,6])+[
  ['分层公示与回看',['dp-template-text','dp-editor-text','dp-log-text']],
  ['周一复盘与提报',['weeklyPrepText','weeklyPromptText','weeklyReportText']]
  ].map(([name,ids])=>fold(name,mats(ids))).join('')+
- fold('面见小标杆萃取 Skill 与采访清单',p('BP 看数据选人，把真实采访记录交给 Skill。先看 1—3 个关键动作，核对数字、原话及先后顺序，确认后再出群分享、案例与海报。每周至少一次，发现有价值的做法及时分享。')+pairList([['开始前','本次结果有什么变化？以前怎么做？这次哪个动作不同？'],['面见中','谁邀约的，怎么说的？业主关心什么？听到哪些新信息？'],['结束后','价格、看房条件或配合度发生了什么变化？发生在面见前还是后？其他店可以先试哪一步？']])+p('以上为采访要点。试用时可复制下方指令，完整 Skill 包需在支持该工具的工作环境中启用。')+mats('skillPrompt'),'','skill'))+
+ fold('面见小标杆萃取 Skill 与采访清单',skillDownloads()+
+ pairList([['采访前','BP 先从数据中选出标杆门店、小组或个人。可以单独下载采访清单，先问实际结果，再根据场景选问。'],
+ ['采访后','在支持 Skill 的 AI 工具中按平台要求导入 ZIP 或解压后的完整文件夹。提供标杆对象、数据口径、截止日和采访原文，先请 AI 提炼 1—3 个关键动作。'],
+ ['发布前','逐项核对数据、原话和先后顺序。确认后再出案例、微信群文案和海报。每周至少分享一次，发现有价值的做法及时分享。']])+
+ fold('采访时重点问什么？',pairList([['开始前','本次结果有什么变化？以前怎么做？这次哪个动作不同？'],['面见中','谁邀约的，怎么说的？业主关心什么？听到哪些新信息？'],['结束后','价格、看房条件或配合度发生了什么变化？发生在面见前还是后？其他店可以先试哪一步？']])+mats('interviewQuestions'))+
+ p('如果暂时无法导入，先复制下方指令，连同已核实的数据和采访原文一起使用。')+mats('skillPrompt'),'','skill'))+
 step(2,'确认资料来源与对接人',pairList([['元雅','每月市占业绩目标制定明细，上海常规电子周报、月报。'],['海燕、承浩','豪宅研究院报告计划和纸质报告配发。'],['国文','协同报告通关及全司月会标杆分享。'],['Amy 老师、Grace','每周固定复盘及本周目标规划的提报对象。']])+p('以上为 2026 年分工。接手后以当期实际对接安排为准。'))+'</div>'+footLinks('check','查看交接通关')}
+snippets.interviewQuestions="BP面见小标杆采访问题清单（轻量版）\n\n目的： 从真实面见标杆中找到1—3个值得全司学会、用起来的关键动作，当天形成传播物料，推动面见结果改善。\n\n原则： 看全景、抓重点；不需逐题问完。BP已看数据识别标杆，不再要求Skill替BP选标杆。\n\n先问清楚结果（必问）\n1. 这次面见数据最突出的结果是什么？具体多少，和之前相比有什么变化？\n2. 你觉得这次最关键的是哪1—3个做法？为什么是它们？\n\nA. 组织运营（门店/组标杆重点选问）\n3. 店总、经理、顾问分别做了什么？谁亲自邀约/面见重点业主？\n4. 目标、房源选择、日常推进上，和以前最大的不同是什么？\n5. 具体哪个动作解决了原来约不出、见不到或沟通不深的问题？能举例吗？\n\nB. 面见前（契机、准备、邀约）\n6. 优先见哪类房、哪类业主？为什么选这些？最近有没有新挂牌、主动降价、返沪、成交变化、特殊节点？这些信号怎么发现的？\n7. 面见前准备了什么（报告、客户反馈、带看信息、伴手礼）？哪些是真正用上的？\n8. 是谁邀约、通过什么方式、真实邀约原话是什么？业主如何回应？以前约不出，这次为什么约成？\n\nC. 面见中（价值沟通）\n9. 当面重点讲了什么？业主最关注、最认可或最反对的是什么？\n10. 有没有一次关键对话、具体数据/报告、现场动作让沟通推进？尽量保留原话、具体材料。\n\nD. 面见后（结果、跟进）\n11. 面见后具体发生了什么：价格变化、委托、看房方式、素材授权、出售意愿、后续约见？结果发生在面见前还是面见后？谁主动提出？\n12. 下一步怎么继续跟进？哪一项已经实际达成，哪一项只是计划？\n\n收口追问（务必追到具体）\n13. 以前怎么做，现在怎么做？ 哪个动作是真正新增或改变的？\n14. 能拿一个真实案例从头讲一遍吗？ 谁、什么房、何时、怎么约、怎么聊、结果怎样？\n15. 其他店明天照着做，第一步是什么？ 能不能提供真实微信话术、报告截图或操作素材？\n\n采访记录最小交付： 标杆对象＋已确认数据/日期＋采访原文；如有微信原话/报告截图可附带。采访中没有真实话术，就不要在标杆海报里冒充原话。";names.interviewQuestions='查看并复制完整采访清单（15 问）';
 snippets.skillPrompt='请根据我提供的面见看板和采访原文，先提炼 1—3 个其他门店可以学习的动作。分别列出实际结果、依据、发生顺序和待核实的地方。区分业主在面见前后的变化，不补写没有采访到的原话。等我确认后，再输出门店案例、微信群分享文字和海报内容。';names.skillPrompt='复制小标杆萃取指令';
 
 // The records pane is mounted once. Moving between lessons preserves its live controls and any unsaved draft.
@@ -589,6 +607,7 @@ const norm=s=>s.toLowerCase().replace(/面建|面间|面渐|面件/g,'面见').r
 function scoreAnswers(query){
  let str=norm(query).replace(/^(请问|我想知道|想问下|如何|怎么)/,'');if(!str)return [];const match=qa.find(i=>norm(query)===norm(i.q));if(match)return [match];
  const routes=[
+ [/skill|(?:sql|sq)包|面见.{0,2}技能包|采访清单|采访问题|标杆.{0,7}(下载|工具包|文件包|萃取)/,'skill'],
  [/七管.*(六|6|对应|关系)|(?:六|6).*(?:七管|7管)/,"route-management"],[/两个闭环|月度.*周度|周度.*月度|周月节奏|(?:六步|六关|运营地图).*顺序|当周调整/,"route-cycles"],[/六步|六关|运营地图|运营全景|这个路径|逻辑关系|文字解说/,"route-logic"],
  [/立项|六个为什么|战略项目/,'project-why'],[/个人成长|个人价值|能学到|能力成长/,'role-growth'],[/黄浦.*(成交|3套)|3\/4|面见成交率/,'case-foursales'],[/79套|195套|196套|长宁古北/,'case-fieldwork'],[/御翠园.*(目标|新出|差)|花木.*(机会|目标)|24套top/,'check-sales'],
  [/周策略.*模板|策略模板/,'wsg-template'],[/五段|5段|群.*原话|bp.*话术/,'bp-original-messages'],[/周策略|怎么.*定.*周.*策略/,'wsg-guide'],[/周一.*(提报|汇报)|给amy|给grace/,'monday-report'],[/周目标.*80|为什么.*80套/,'wsg-case'],[/忘记密码|验证码|登录密码|薪资|工资|招聘|天气|手机号|住址|银行|电话多少/,'no'],
@@ -623,7 +642,7 @@ function answer(i,related=[],q=''){
  if(!i)return;
  $('#query').value=q||i.q;
  const other=related.length?related:qa.filter(a=>a.to===i.to&&a.id!==i.id).slice(0,3);
- $('#result').innerHTML=`<article class="answer"><div class="overline">${esc(title(qaTarget(i).split("~")[0]))}</div><h3>${esc(i.q)}</h3><p>${esc(i.a)}</p><div class="bar">${link(qaTarget(i),'查看对应内容','textlink','mission')}${button('addq','记为问题','textlink','note')}</div></article><h3>相关问题</h3>${asklist(other)}`;
+ $('#result').innerHTML=`<article class="answer"><div class="overline">${esc(title(qaTarget(i).split("~")[0]))}</div><h3>${esc(i.q)}</h3><p>${esc(i.a)}</p><div class="bar">${i.id==='skill'?skillZip()+link(qaTarget(i),'查看采访清单和用法','textlink','file'):link(qaTarget(i),'查看对应内容','textlink','mission')}${button('addq','记为问题','textlink','note')}</div></article><h3>相关问题</h3>${asklist(other)}`;
  pop.scrollTop=0;
 }
 async function copy(id,btn){try{await navigator.clipboard.writeText(snippets[id]);toast('文字已复制')}catch{const pre=btn.nextElementSibling,rg=new Range();rg.selectNodeContents(pre);window.getSelection().removeAllRanges();window.getSelection().addRange(rg);let ok=false;try{ok=document.execCommand('copy')}catch{}toast(ok?'文字已复制':'原文已选中，请复制选中文字')}}

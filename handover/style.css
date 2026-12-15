@@ -212,3 +212,19 @@ body:has(dialog[open]){overflow:hidden}dialog{width:min(630px,94vw);border:none;
  #check .hr-login-row{width:100%}
  .minirow{flex-wrap:wrap}
 }
+
+/* Downloads in the handover guide */
+.skillBundle{border:1px solid #e5d9fa;background:#faf8ff;padding:18px 21px;border-radius:15px;margin:0 0 14px}
+.skillLead,.skillExtras{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.skillLead{justify-content:space-between}
+.skillLead b{color:#493562;font-size:1.04rem}
+.skillLead small{display:block;font-size:.9rem;color:#645674;margin-top:3px}
+.skillExtras{margin-top:14px;border-top:1px solid #eae3f6;padding-top:12px;column-gap:25px}
+.skillExtras a{min-height:36px}
+@media(max-width:620px){
+ .skillBundle{padding:14px}
+ .skillLead .primary{width:100%;padding-inline:6px}
+ .skillExtras{gap:3px}
+ .skillExtras a{min-height:42px;text-align:left;font-size:.9rem}
+ .skillExtras svg{flex-shrink:0}
+}
