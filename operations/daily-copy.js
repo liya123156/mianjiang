@@ -61,11 +61,12 @@
     function offer(rank,kind,text){
       if(text&&[...text].length<=46)candidates.push({rank,kind,text});
     }
+    const decemberCompany=company&&x.month==='2026-12';
     const change=date(x.previousAsOf)&&x.previousAsOf<x.asOf&&x.previousAsOf.slice(0,7)===x.month&&num(m.delta);
     const newData=change&&num(m.newTop)&&num(m.newFresh)&&x.hasListing;
     const comparison=change?'月累计较'+date(x.previousAsOf)+gain(m.delta):'';
     const mix=newData?join(['新增面见TOP '+m.newTop+'套','新挂牌'+m.newFresh+'套','两类可重叠']):'';
-    const direction=change&&m.delta>0&&m.newTop===0?'新增面见中没有TOP房源':
+    const direction=decemberCompany?'':change&&m.delta>0&&m.newTop===0?'新增面见中没有TOP房源':
       newData&&m.delta>0&&m.newFresh===0?'近期新挂牌暂无新增面见':mix;
     if(change&&direction)offer(m.delta>0&&(m.newTop===0||m.newFresh===0)?110:phase===3?103:75,'change',join([comparison,direction]));
     if(change&&m.delta<0)offer(108,'change',comparison+'，请留意在售房源变化');
@@ -212,7 +213,10 @@
         const day=Number(x.asOf?.slice(8,10));
         if(start&&day<=20&&m.nov>0&&m.dec>0&&m.dec/m.nov>0.5)strategy.push(cur+'月前'+day+'天挂牌且仍在售的套数已达'+prev+'月的'+pct(m.dec,m.nov));
       }else if(labels)strategy.push(opportunity);
-      if(fresh>0&&m.ntop>0)strategy.push('这'+fresh+'套未见新挂牌中有'+m.ntop+'套TOP，值得及时了解业主的出售动机和价格预期');
+      if(fresh>0&&m.ntop>0){
+        const next=decemberCompany?'。11-12月挂牌量明显上升，请大家及时通过约面见获取业主心态，了解业主挂牌原因，并识别出成交房':'，值得及时了解业主的出售动机和价格预期';
+        strategy.push('这'+fresh+'套未见新挂牌中有'+m.ntop+'套TOP'+next);
+      }
       else if(missed)strategy.push(missed+'，关注业主出售计划和价格预期的变化');
     }else if(region&&stores.length>=2){
       const weighted=stores.filter(r=>r.week>0&&(baseline||num(r.gain))).map(r=>({...r,remaining:baseline?r.week:gap(r.week,r.gain)}));
