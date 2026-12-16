@@ -16,13 +16,14 @@ if(!location.hash)history.replaceState(null,'',location.pathname+location.search
 <div id="toaster" role="status"></div>
 <noscript>请启用 JavaScript 查看交接中心、项目问答及交接记录。</noscript>
 <script src="../operations/cloud-config.js"></script>
-<script src="source.js?v=20261215-5"></script>
-<script src="content.js?v=20261215-4"></script>
+<script src="source.js?v=20261216-wb1"></script>
+<script src="content.js?v=20261216-wb1"></script>
 <script src="shared-records.js?v=20261214-1"></script>
-<script src="app.js?v=20261215-5"></script>
+<script src="app.js?v=20261216-wb1"></script>
 <script>
 (function(){
  function integrate(){
+   if(location.hash==='#daily-publication-guide'){location.replace('./#daily-publication-guide');return}
    if(location.hash==='#home'||location.hash==='#flow'||location.hash==='#map'){
      location.replace('./#map');return;
    }

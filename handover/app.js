@@ -412,6 +412,7 @@ function detailedSteps(k){
  'support3':link('support~archive','查看圣诞伴手礼和 Jenny 店总案例','textlink','case'),
  'launch2':link('launch~case0','查看 5 段 BP 部门群原话','textlink','case'),
  'weekly3':link('mission~december','从 12 月周目标看到单店分工','textlink','file'),
+ 'daily2':publicationHow(),
  'daily1':link('daily~case0','按全司、大区、单店查看 12 月群文案','textlink','file')
  };
  return n.steps.map(([t,s,m],i)=>{
@@ -437,6 +438,9 @@ function workflow(k){
 
 const entry=id=>qa.find(i=>i.id===id);
 
+function publicationHow(){
+ return '<a class="textlink" href="./#daily-publication-guide">日公示通晒 · 三步操作与群发 Skill ↗</a>'
+}
 function skillZip(){
  return `<a class="primary" href="files/owner-meeting-benchmark-skill-v1.1.zip" download="面见小标杆萃取Skill_V1.1_脱敏版.zip">${ic('download')}下载 Skill 包（ZIP）</a>`
 }
@@ -447,11 +451,11 @@ function skillDownloads(){
  </div>`
 }
 function base(){return sideHead('base','在这里查取数步骤、指标和模板，到面见工作台导入数据、更新复盘。','下载日期可能晚于业务截止日。范围或时间选错，会影响门店进展和周净增。')+
-`<div class="bar">${link('weekly','周一复盘步骤','textlink','chart')}${link('base~skill','面见 Skill 包与采访清单','outline','download')}<a href="${official}" target="_blank" rel="noopener" class="primary">${ic('screen')}打开面见工作台</a></div>`+
+`<div class="bar">${link('weekly','周一复盘步骤','textlink','chart')}${publicationHow()}${link('base~skill','小标杆萃取 Skill 与采访清单','outline','download')}<a href="${official}" target="_blank" rel="noopener" class="primary">${ic('screen')}打开面见工作台</a></div>`+
 '<div class="card stepsBox">'+step(0,'下载、导入并核对数据',fold('邮箱下载哪两份表？在哪里上传？',sourceTable(workDetail.weekly.tables[0],'邮箱原始文件名')+p('在面见工作台进入「数据管理」，找到「导入全司基础数据」。确认月份、业务截止日，选择两份文件并点「读取并核对文件」。导出日期和业务截止日可能不同。')+p('例如 2026 年 12 月 14 日周一下载的文件，对应的业务截止日为 12 月 13 日。查看本期复盘确认更新成功。')+mats(['pic:10','pic:11']),'','mail')+dataDetail([0,1,2,3])+
 fold('面见套数、次数、净增和达成率怎么算？',pairList([['套数与次数','同范围按房源 ID 去重算套数。复见增加次数，月内同套不重复增加覆盖。'],['周净增','同月当前累计套数减上周末累计套数。跨月分段，核对补录和退出统计的房源。'],['面见率','本月已见去重套数 ÷ 对应在售套数。门店 TOP 与户型 TOP 可能重合，不直接相加。'],['目标达成率','本月已见套数 ÷ 月目标套数。与当月已过天数占比对照。周达成按当期确认的周目标口径核对。']])+sourceTable(workDetail.metric,'统计依据与易混淆的地方'),'','metric')+
 fold('结果不一致或数据没有更新时怎么办？',p('先查底表所属月份、业务截止日和统计范围，再核对房源编号、面见时间、重复事件及 TOP 标签。周净增异常时，对比前后两期的房源名单。未核实的业务数据不要发到群里。')+p('首次接手需实际验证邮箱取数、工作台导入权限和保存后的结果。正式权限与本期费用标准需在业务端确认。')))+
-step(1,'按任务选择模板与物料',dataDetail([4,5,6])+[
+step(1,'按任务选择模板与物料',fold('日公示通晒 · WorkBuddy 微信群发 Skill',p('首次在 Windows 电脑安装 Skill，每天从面见工作台下载更新后的全部公示资料包。核对文案、配图和群名，自检通过后在 WorkBuddy 设定发送时间。发送期间约 15 分钟，请勿操作电脑。')+'<div class="bar"><a class="primary" href="files/wechat-bundle-broadcast.zip" download="wechat-bundle-broadcast.zip">下载微信群发 Skill（ZIP）</a>'+publicationHow()+'</div>','','broadcast')+dataDetail([4,5,6])+[
  ['目标与月度策略',['goal-ai-prompt','goal-wechat-text','strategyAiPrompt','pic:6']],
  ['专业报告与节日伴手礼',['pic:8','giftFullGroup','giftBPGroup','pic:9']],
  ['BP 会议和部门群话术',['bpPrepTemplate','bpDailyTemplate','bpManagerTemplate']],
@@ -642,7 +646,7 @@ function answer(i,related=[],q=''){
  if(!i)return;
  $('#query').value=q||i.q;
  const other=related.length?related:qa.filter(a=>a.to===i.to&&a.id!==i.id).slice(0,3);
- $('#result').innerHTML=`<article class="answer"><div class="overline">${esc(title(qaTarget(i).split("~")[0]))}</div><h3>${esc(i.q)}</h3><p>${esc(i.a)}</p><div class="bar">${i.id==='skill'?skillZip()+link(qaTarget(i),'查看采访清单和用法','textlink','file'):link(qaTarget(i),'查看对应内容','textlink','mission')}${button('addq','记为问题','textlink','note')}</div></article><h3>相关问题</h3>${asklist(other)}`;
+ $('#result').innerHTML=`<article class="answer"><div class="overline">${esc(title(qaTarget(i).split("~")[0]))}</div><h3>${esc(i.q)}</h3><p>${esc(i.a)}</p><div class="bar">${i.id==='dp-files'?publicationHow():i.id==='skill'?skillZip()+link(qaTarget(i),'查看采访清单和用法','textlink','file'):link(qaTarget(i),'查看对应内容','textlink','mission')}${button('addq','记为问题','textlink','note')}</div></article><h3>相关问题</h3>${asklist(other)}`;
  pop.scrollTop=0;
 }
 async function copy(id,btn){try{await navigator.clipboard.writeText(snippets[id]);toast('文字已复制')}catch{const pre=btn.nextElementSibling,rg=new Range();rg.selectNodeContents(pre);window.getSelection().removeAllRanges();window.getSelection().addRange(rg);let ok=false;try{ok=document.execCommand('copy')}catch{}toast(ok?'文字已复制':'原文已选中，请复制选中文字')}}
