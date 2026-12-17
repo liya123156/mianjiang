@@ -16,13 +16,17 @@ const [src,out,date=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).
   await page.route(/^https?:/,r=>r.abort());
   for(const name of ['december-targets','city-report-december','core','manager-directory','quality-feed','quality-rules','quality','benchmark-board','met-house-feedback','send-package','company-week-plan','dec14-sections','dec14-review','daily-copy','daily-model','daily-poster','daily-extra','daily-bundle'])
    await page.addScriptTag({path:path.join(__dirname,'..','operations',name+'.js')});
-  const report=await page.evaluate(async({d,month,today})=>{
+  // Keep this export offline, including any poster assigned to this cutoff.
+  const poster=await page.evaluate(()=>WBDailyBundle.feedbackPoster);
+  const posterData=poster.asOf===asOf?fs.readFileSync(path.join(__dirname,'..',poster.path),'base64'):null;
+  const report=await page.evaluate(async({d,month,today,posterData})=>{
    const stores=WBModel.storeCatalog.filter(s=>s.ownerApplicable!==false),regions=[...new Set(stores.map(s=>s.region))];
    const views=[{scope:'company',name:'上海全司'},...regions.map(region=>({scope:'region',region,name:region}))];
    const houses=WBModel.active(d.housing);
    if(!stores.every(s=>d.housing.some(h=>WBModel.canonicalStore(h['门店'])===s.store))||!houses.length||houses.some(h=>!h['房源新增时间']||!h['维护人姓名']||!h['房源编号']))throw Error('门店、维护人或挂牌明细不完整，请在有权限的环境中读取最新底表');
    const models=[];
-   const {blob,manifest}=await WBDailyBundle.build({d,month,stores,views,readerRole:'project',assertCurrent(){},getModel:v=>{
+   const {blob,manifest}=await WBDailyBundle.build({d,month,stores,views,readerRole:'project',assertCurrent(){},
+    loadPoster:()=>Uint8Array.from(atob(posterData),c=>c.charCodeAt(0)),getModel:v=>{
     const model=WBDailyBrief.make(d,v,{month,today,private:true});
     if(!model.hasListing||v.scope==='store'&&model.items.length!==model.m.opps)throw Error(v.name+'挂牌与机会房源数不一致');
     models.push(model);return model;
@@ -32,7 +36,7 @@ const [src,out,date=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).
    if(c.m.week!=null&&shops.every(x=>x.m.week!=null)&&sum('week')!==c.m.week)throw Error('门店周目标汇总不符');
    window.payload=blob;
    return {count:manifest.scopeCount,asOf:c.asOf,weekStart:c.weekStart,weekEnd:c.weekEnd,weekPlan:c.planConfirmed,focus:c.focus,summary:c.m,alerts:c.alerts,quality:c.qualityText,reportAsOf:c.reportAsOf,bytes:blob.size};
-  },{d,month,today:date});
+  },{d,month,today:date,posterData});
   const download=page.waitForEvent('download');
   await page.evaluate(()=>{const a=document.createElement('a');a.href=URL.createObjectURL(window.payload);a.download='daily.zip';a.click();});
   await (await download).saveAs(path.resolve(out));fs.chmodSync(out,0o600);

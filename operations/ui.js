@@ -1301,9 +1301,16 @@ TOP重点房源
   finally{if(button.isConnected){button.disabled=false;button.textContent=label;}}
  }
  function publicationPanel(view){
-  if(!C.member)return `<div class="block ops-panel"><p>项目负责人登录后，可统一下载全司、5个大区和18家门店的公示资料。</p><button class="btn" data-ops="login">BP／管理入口</button></div>`;
+  const poster=root.WBDailyBundle?.feedbackPoster;
+  const posterLink=poster&&currentMonth===poster.asOf.slice(0,7)
+   ? `<a class="btn" href="${E(poster.path)}" download="${E(poster.dateLabel+'_'+poster.title)}.png">下载${E(poster.dateLabel)}${E(poster.title)}海报</a>` : '';
+  if(!C.member)return `<div class="block ops-panel"><p>项目负责人登录后，可统一下载全司、5个大区和18家门店的公示资料。</p><div class="ops-actions"><button class="btn" data-ops="login">BP／管理入口</button>${posterLink}</div></div>`;
   const buttons='<button class="btn primary" data-ops="'+(C.project?'all-publication-package':'send-package')+'">'+(C.project?'下载全部公示资料包（全司＋5大区＋18门店）':'生成当前范围微信资料包')+'</button>'+(['company','region'].includes(view.scope)&&(C.project||C.member.role==='region'&&view.region===C.member.region)?'<button class="btn" data-ops="publication-package">下载'+E(view.name)+'公示图文</button>':'');
-  if(currentMonth>='2026-12')return '<div class="block ops-panel"><div class="ops-actions">'+buttons+(C.project&&view.scope==='store'?'<button class="btn" data-ops="one-store-package">仅下载本店资料包</button>':'')+'</div><p role="status" id="brief-status"></p><p class="ops-muted">全司、大区各一图一段话。单店第一张含店组、个人进度和机会房源，第二张为本月已见明细。带反馈版仅供店内备选，全司标杆榜按需分享。仅生成文件，不自动发送。</p>'+sendConfigPanel()+'</div>';
+  if(currentMonth>='2026-12'){
+   const included=posterLink&&data()?.imports?.[0]?.as_of===poster.asOf;
+   const instructions=included?'城市报告顾客正反馈海报已加入本期资料包，排在全司及大区的第2张、门店的第3张。全司及大区的第1张为面见进展。':'全司、大区各一图一段话。';
+   return '<div class="block ops-panel"><div class="ops-actions">'+buttons+(C.project&&view.scope==='store'?'<button class="btn" data-ops="one-store-package">仅下载本店资料包</button>':'')+posterLink+'</div><p role="status" id="brief-status"></p><p class="ops-muted">'+instructions+'单店第一张含店组、个人进度和机会房源，第二张为本月已见明细。带反馈版仅供店内备选，全司标杆榜按需分享。仅生成文件，不自动发送。</p>'+sendConfigPanel()+'</div>';
+  }
   return '<div class="block ops-panel"><div class="ops-actions">'+buttons+'</div><p class="ops-muted">包含对应公示话术与图片；仅下载，不会发送微信。'+(C.project?'单店进展与未面见TOP明细合为一张；真实反馈和全司标杆海报分别保留。':'单店进展与未面见TOP明细合为一张；全司标杆榜由项目负责人统一提供。')+'真实反馈较长时自动分页。</p>'+sendConfigPanel()+'</div>';
  }
  function parkedRecords(view){
