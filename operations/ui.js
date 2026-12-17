@@ -1140,8 +1140,15 @@ async function metHouseImage(options={}){
     .slice(0,limit);
  }
  async function loadPublicationWeekPlans(month){
-  if(month<'2026-12'||typeof C.publicCompanyWeekPlans!=='function')return [];
-  try{const result=await C.publicCompanyWeekPlans('load',{month});if(result?.month&&result.month!==month)return [];return (result?.items||[]).filter(row=>row.payload?.recordType==='company-week-plan');}catch{return [];}
+  if(month<'2026-12')return [];
+  // The public projection omits status. Project readers can use the same confirmed
+  // plan as the weekly planner, without changing access for any other reader.
+  const project=C.project===true&&C.member&&typeof C.companyWeekPlan==='function';
+  try{
+   const result=project?await C.companyWeekPlan('load',{month}):await C.publicCompanyWeekPlans('load',{month});
+   if(result?.month&&result.month!==month)return [];
+   return (result?.items||[]).filter(row=>row.payload?.recordType==='company-week-plan');
+  }catch{return [];}
  }
  function publicationWeekPlan(month,today){
   const d=data(),saved=[...(d?.companyWeekPlans||[]),...(d?.items||[]),...(root.WBCompanyWeekPlan?.state?.cache?.get(month)?.items||[])];

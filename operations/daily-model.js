@@ -25,7 +25,17 @@
   const pub=today.startsWith(month+'-')&&today>=asOf?today:asOf,phase=new Date(pub).getUTCDay()||7;
   const weekStart=plus(pub,1-phase),weekEnd=plus(weekStart,6),base=plus(weekStart,-1),priorBase=plus(base,-7),baselineOnly=asOf<weekStart;
   const items=d.items||[], allPlans=[...(opt.plans||[]),...(d.companyWeekPlans||[]),...items].filter(r=>r.payload?.recordType==='company-week-plan'&&r.payload.periodStart===weekStart&&r.payload.periodEnd===weekEnd).sort((x,y)=>(Date.parse(y.updated_at)||0)-(Date.parse(x.updated_at)||0));
-  const cand=allPlans[0]?.payload||(weekStart==='2026-12-14'?root.WBDec14?.plan?.payload:null), plan=cand?.status==='confirmed'?cand:null;
+  // A public copy may omit status. It must never confirm itself or supersede an explicit draft.
+  const latest=allPlans[0], frozen=root.WBDec14?.plan?.payload;
+  const sameVersion=allPlans.filter(r=>r.updated_at===latest.updated_at);
+  const marked=sameVersion.filter(r=>Object.hasOwn(r.payload,'status'));
+  const saved=marked[0]?.payload;
+  const baselinePlan=frozen?.periodStart===weekStart&&frozen.periodEnd===weekEnd?frozen:null;
+  const cand=saved||baselinePlan;
+  const plan=cand?.status==='confirmed'&&Number.isSafeInteger(cand.target)&&cand.target>=0&&
+   marked.every(r=>r.payload.status==='confirmed')&&sameVersion.every(({payload:p})=>
+    p.target===cand.target&&(!p.sourceAsOf||p.sourceAsOf===cand.sourceAsOf)&&
+    (!p.sourceVersion||p.sourceVersion===cand.sourceVersion))?cand:null;
   const alloc=opt.allocation||items.find(r=>r.key===month+'|goals|@@company|allocation-v1')?.payload||(month==='2026-12'?root.WBDecemberTargets:null);
   const goals=opt.goals||items.find(r=>r.key===month+'|goals|@@company|monthly')?.payload||{};
   const months=new Map((alloc?.stores||[]).map(s=>[s.store,s])),weeks=new Map((plan?.allocation?.stores||[]).map(s=>[s.store,s]));

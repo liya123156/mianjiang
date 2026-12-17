@@ -39,11 +39,12 @@
     const note=diff===0?'全盘与时间进度持平':'全盘'+(diff>0?'领先':'落后')+Math.abs(diff)+'个百分点';
     return join(['本月时间进度'+pct(d.getUTCDate(),end),note,lag&&lag[0]+'月目标达成'+pct(lag[1],lag[2])]);
   }
-  function weekLine(x,actual,remaining){
+  function weekLine(x,actual){
     const {week}=x.m;
     const target=num(week)?'净增'+week+'套':'待设置';
-    const result=join([num(actual)?gain(actual):'待更新',num(actual)&&week>0&&'达成'+pct(actual,week),week>0&&num(actual)&&(remaining?'还差'+remaining+'套':actual>week?'超目标'+(actual-week)+'套':'已达成')]);
-    return '本周目标｜'+target+'　本周进度｜'+result;
+    const result=num(actual)?gain(actual):'待更新';
+    const rate=num(actual)&&week>0?'（达成'+pct(actual,week)+'）':'';
+    return '本周目标｜'+target+'　　本周进度｜'+result+rate;
   }
   // Collect evidence before ranking. Unknowns never qualify as 0, and an appointment is not a result.
   function compose(x){
@@ -56,7 +57,7 @@
     const start=baseline||phase<=2, late=!baseline&&phase>=5;
     const focus=clean(x.focus)||'重点房源', wantsQuality=/质量|动机|心态|价格|委托|收获/.test(focus);
     const title=company?'上海全司':x.name;
-    const weekly=weekLine(x,actual,left), monthly=monthNote(x), qualityText=qualitySummary(x);
+    const weekly=weekLine(x,actual), monthly=monthNote(x), qualityText=qualitySummary(x);
     const alerts=[], candidates=[];
     function offer(rank,kind,text){
       if(text&&[...text].length<=46)candidates.push({rank,kind,text});

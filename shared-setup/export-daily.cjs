@@ -14,7 +14,7 @@ const [src,out,date=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).
  try{
   const page=await browser.newPage({timezoneId:'Asia/Shanghai',acceptDownloads:true});
   await page.route(/^https?:/,r=>r.abort());
-  for(const name of ['december-targets','city-report-december','core','manager-directory','quality-feed','quality-rules','quality','benchmark-board','met-house-feedback','send-package','daily-copy','daily-model','daily-poster','daily-extra','daily-bundle'])
+  for(const name of ['december-targets','city-report-december','core','manager-directory','quality-feed','quality-rules','quality','benchmark-board','met-house-feedback','send-package','company-week-plan','dec14-sections','dec14-review','daily-copy','daily-model','daily-poster','daily-extra','daily-bundle'])
    await page.addScriptTag({path:path.join(__dirname,'..','operations',name+'.js')});
   const report=await page.evaluate(async({d,month,today})=>{
    const stores=WBModel.storeCatalog.filter(s=>s.ownerApplicable!==false),regions=[...new Set(stores.map(s=>s.region))];
