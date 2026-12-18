@@ -60,7 +60,7 @@
     const weekly=weekLine(x,actual), monthly=monthNote(x), qualityText=qualitySummary(x);
     const alerts=[], candidates=[];
     function offer(rank,kind,text){
-      if(text&&[...text].length<=46)candidates.push({rank,kind,text});
+      if(text&&([...text].length<=46||(company&&kind==='zero')))candidates.push({rank,kind,text});
     }
     const decemberCompany=company&&x.month==='2026-12';
     const change=date(x.previousAsOf)&&x.previousAsOf<x.asOf&&x.previousAsOf.slice(0,7)===x.month&&num(m.delta);
@@ -152,11 +152,17 @@
         praises.push('👏 '+stat);
         offer(65,'lead',stat);
       }
-      const notMoving=noGain.length===active.length&&active.length?
-          active.length+'家店'+period+'净增均为0套':
-          noGain.length&&period+'净增0套｜'+noGain.slice(0,5).map(r=>r.name).join('、')+(noGain.length>5?'等'+noGain.length+'家店':'');
-      if(notMoving){
-        if(company||!zeroGroups.length)warnings.push('🚩 '+notMoving);
+      if(company&&noGain.length){
+        const names=noGain.map(r=>r.name);
+        const heading=period+'净增0套（'+names.length+'家门店）';
+        const rowsOfNames=[];
+        for(let i=0;i<names.length;i+=4)rowsOfNames.push(names.slice(i,i+4).join('、'));
+        warnings.push('🚩 '+heading+'\n'+rowsOfNames.join('\n'));
+        offer(phase===2&&!baseline?99:98,'zero',heading+'｜'+names.join('、'));
+      }else if(region&&noGain.length){
+        const notMoving=noGain.length===active.length?active.length+'家店'+period+'净增均为0套':
+          period+'净增0套｜'+noGain.slice(0,5).map(r=>r.name).join('、')+(noGain.length>5?'等'+noGain.length+'家店':'');
+        if(!zeroGroups.length)warnings.push('🚩 '+notMoving);
         offer(phase===2&&!baseline?99:73,'zero',[...notMoving].length<=46?notMoving:noGain.length+'家店'+period+'净增0套');
       }
       if(!baseline&&phase===2&&leaders.length&&num(m.gain)&&active.every(r=>num(r.gain)))offer(94,'startup',active.length+'家店中有'+leaders.length+'家实现净增，'+title+gain(m.gain));

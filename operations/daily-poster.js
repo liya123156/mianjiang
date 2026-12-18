@@ -100,7 +100,7 @@
   const qSub=has(x.feedback)?amount(x.feedback)+'有反馈'+(has(x.harvest)?'  ·  '+amount(x.harvest)+'有明确收获':''):'反馈待同步';
   const title=x.name+' · '+x.curMonth+'月面见进度',monthTheme=x.curMonth===12?'12月梦想冲刺月':'在售业主面见';
   const monthRef='本月时间进度 '+pct(t);
-  const report='城市报告'+(x.reportAsOf&&x.reportAsOf!==x.asOf?'（截至'+md(x.reportAsOf)+'）':'')+'  ·  累计派发 '+amount(x.assigned,'份')+'    已送出 '+amount(m.sent,'份');
+  const report='城市报告'+(x.reportAsOf&&(co||x.reportAsOf!==x.asOf)?'（截至'+md(x.reportAsOf)+'）':'')+'  ·  累计派发 '+amount(x.assigned,'份')+'    已送出 '+amount(m.sent,'份');
   const headerSize=wide?158:322;
   const pad=wide?18:24;
   function card(l,y,w,h,label,sub='',size=wide?27:34){
@@ -263,7 +263,7 @@
    const buckets=(co?regions:stores).map(r=>({r,units:co?stores.filter(s=>s.region===r.name):groups.filter(g=>g.store===r.name)})).filter(o=>o.units.length);
    const n=buckets.reduce((sum,v)=>sum+v.units.length,0);
    const zero=groups.filter(r=>r.met===0&&r.stock>0);
-   const sc=stores.filter(s=>has(gain(s))&&gain(s)===0);
+   const sc=stores.filter(s=>s.stock>0&&gain(s)===0&&(baseline||s.week!==0));
    const pace=stores.filter(s=>s.target>0&&ratio(s.met,s.target)>=t);
    const sub=co?pace.length+'家店月达成率不低于时间进度'+(stores.some(s=>has(gain(s)))?'   ·   '+sc.length+'家店'+ofWeek+'为0':''):zero.length+'组本月面见0套  ·  涉及'+amount(zero.reduce((v,g)=>v+g.stock,0))+'在售房源';
    card(l,y,w,h,co?n+'家门店面见进度':stores.length+'家门店 · '+n+'个店组面见进度',sub);
@@ -283,10 +283,11 @@
      if(i)line(cols[1].l,pos,l+w-pad,pos,edge,1);
      const level=ratio(u.met,u.target);
      if(co&&has(level))box(cols[5].l+3,cy-rh*.38,(cols[5].w-6)*Math.min(Math.max(level,0),1),rh*.76,5,level>=t?mint:low);
-     if(co?val===0:u.met===0){
+     const flagged=co&&sc.includes(u);
+     if(co?flagged:u.met===0){
       const cell=cols[co?7:3];box(cell.l+12,cy-rh*.38,cell.w-24,rh*.76,8,warm);
      }
-     const data=co?[undefined,[u.name,ink,600],u.target,[u.met,ink,700],pair(u.met,u.stock),[pct(level),has(level)&&level>=t?teal:deep,600],[u.week,p,700],[val,val===0?orange:ink,600],baseline?u.times:pair(u.gain,u.week),u.top,unmet(u),u.sent]:
+     const data=co?[undefined,[u.name,flagged?orange:ink,flagged?700:600],u.target,[u.met,ink,700],pair(u.met,u.stock),[pct(level),has(level)&&level>=t?teal:deep,600],[u.week,p,700],[val,flagged?orange:ink,600],baseline?u.times:pair(u.gain,u.week),u.top,unmet(u),u.sent]:
       [undefined,[u.name,ink,600],u.stock,[u.met,u.met===0?orange:ink,700],u.times,pair(u.met,u.stock),[val,val>0?teal:muted,600],u.ua,u.ub,[isNew?u.nnov:null,p,600],[isNew?u.ndec:null,p,600],u.sent];
      values(cols,cy,data,fs);pos+=rh;
     });
