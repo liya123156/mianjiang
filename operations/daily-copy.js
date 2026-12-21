@@ -211,6 +211,15 @@
     const opportunity=labels?prev+'月挂牌未见'+m.nnov+'套，'+cur+'月挂牌未见'+m.ndec+'套'+(m.ntop>0?'，其中'+m.ntop+'套为TOP':''):'';
     const missed=m.top>0?m.top+'套TOP本月未见':'';
     const strategy=[];
+    const review=x.listingReview;
+    let reviewText='';
+    if(review){
+      const total=(period,key)=>review.rows.reduce((n,r)=>n+r[period][key],0);
+      const before=total('before','met'),last=total('last','met'),early=total('before','first'),first=total('last','first');
+      const span=review.until===review.last?'周一':'周一至周'+['日','一','二','三','四','五','六'][new Date(review.until).getUTCDay()];
+      reviewText='上上周→上周（'+span+'）新挂牌面见'+before+'→'+last+'套，本月首见'+early+'→'+first+'套';
+      if(start)offer(114,'listingReview',reviewText);
+    }
     if(opportunity)offer(start?89:76,'opportunity',opportunity);
     if(missed)offer(54,'opportunity',join([missed,m.ua>0&&'门店TOP '+m.ua+'套',m.ub>0&&'户型TOP '+m.ub+'套']));
     if(phase===3&&m.top>0&&num(m.topMet))offer(90,'top','本月已见'+m.met+'套中有'+m.topMet+'套TOP，另有'+m.top+'套TOP未见');
@@ -269,6 +278,12 @@
       strategy.splice(0,strategy.length,join([facts,'重点关注面谈后业主对客户出价、出售时间或看房安排的真实态度']),...strategy.slice(-1));
     }
     if(service.length)strategy.splice(0,strategy.length,...service, ...strategy.slice(-1));
+    if(x.holiday){
+      const action=m.ntop>0?'新挂牌中有'+m.ntop+'套TOP本月未见，'+(phase<=5?'优先约在12月25日前后面谈':'周末优先跟进未约成的业主'):
+        (phase<=5?'12月25日圣诞拜访，':'周末跟进，')+(fresh>0?'优先约未见的新挂牌业主':'关注业主出售计划和价格预期的变化');
+      offer(start?112:92,'opportunity',action);
+      strategy.splice(0,strategy.length,start&&reviewText||opportunity,action);
+    }
 
     const paceLine=num(m.target)&&num(m.met)?'本月已见'+m.met+'套'+(m.target>0?(m.met>=m.target?'，已达到月目标':'，月目标还差'+(m.target-m.met)+'套'):''):'月目标或进度待更新';
     offer(30,'pace',paceLine);
@@ -281,7 +296,9 @@
       used.add(c.kind);alerts.push(c.text);
       if(alerts.length===3)break;
     }
-    const progressBlock=lines('1️⃣ #面见目标与进展｜'+(date(x.asOf)?'截至'+date(x.asOf):'数据待更新'),weekly,progress('全盘在售',m.target,m.met,m.times),progress('门店TOP',m.ta,m.am),progress('户型TOP',m.tb,m.bm),monthly);
+    const prevRow=x.reviewWeek?.m;
+    const prevLine=prevRow&&num(prevRow.gain)?join(['上周截至'+date(x.asOf)+'｜'+gain(prevRow.gain),prevRow.week>0&&'目标'+prevRow.week+'套，达成'+pct(prevRow.gain,prevRow.week)]):'';
+    const progressBlock=lines('1️⃣ #面见目标与进展｜'+(date(x.asOf)?'截至'+date(x.asOf):'数据待更新'),prevLine,weekly,progress('全盘在售',m.target,m.met,m.times),progress('门店TOP',m.ta,m.am),progress('户型TOP',m.tb,m.bm),monthly);
     const qualityBlock=lines('2️⃣ #面见质量与收获',qualityText);
     const detailBlock=lines('3️⃣ #'+(company?'面见标杆与重点提醒':region?'门店及店组进展':'各组进展'),...praises,...warnings,(!praises.length&&!warnings.length)&&(comparison||paceLine));
     const opportunityBlock=lines('4️⃣ #本周重点｜'+focus,...strategy);

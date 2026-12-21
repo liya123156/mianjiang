@@ -33,3 +33,32 @@ d.housing[0]['细分在售户数']=0;assert.equal(make().m.gain,0);
 d.snapshots=[];d.items=[];assert.equal(make().m.gain,null);assert.equal(make().m.week,null);
 delete d.housing[2]['房源新增时间'];assert.equal(make().hasListing,false);assert.equal(make().m.ndec,null);
 console.log('OK · cross-week reset, scope, deduplication, overlap, exit, repeats, missing goals and snapshots');
+
+// An incomplete Friday import must not be compared with a full previous week.
+const previous={...plan,periodStart:'2026-12-14',periodEnd:'2026-12-20',sourceAsOf:'2026-12-13',target:8,
+ allocation:{stores:[{store,region,monthlyMet:2,weeklyTarget:8}]}};
+const fri={imports:[{as_of:'2026-12-18',created_at:'test'}],items:[{payload:previous}],snapshots:[
+ {as_of:'2026-12-13',store,region,payload:{met:2,groups:[{group,met:2}]}}],
+ housing:[h('p',1,'2026-11-12',1),h('q',1,'2026-12-01',0),h('s',1,'2026-12-10',1),h('t',0,'2026-12-02',1),{...h('off',1,'2026-11-20',0),'细分在售户数':0}],
+ meetings:[['p',7],['p',10],['p',14],['p',16],['q',12],['s',18],['off',15]].map(([key,day])=>({'房源编号':key,'面见时间':'2026-12-'+String(day).padStart(2,'0')}))};
+const mon={...options,today:'2026-12-21'},company={scope:'company'};
+const scopeModel=(v,input=fri,o=mon)=>WBDailyBrief.make(input,v,o);
+const checked=scopeModel(view),week=checked.reviewWeek;
+assert.equal(checked.m.week,null);assert.equal(checked.m.gain,null);
+assert.equal(week.weekStart,'2026-12-14');assert.equal(week.weekEnd,'2026-12-20');
+assert.equal(week.m.week,8);assert.equal(week.m.gain,1);assert.equal(week.groups[0].gain,1);
+assert.equal(checked.listingReview.beforeEnd,'2026-12-11');
+assert.deepEqual(checked.listingReview.rows.map(r=>[r.before.met,r.before.first,r.last.met,r.last.first]),[[1,1,1,0],[0,0,1,1]]);
+const all=scopeModel(company);
+assert.equal(all.m.week,100);assert.equal(all.reviewWeek.m.week,8);assert.equal(all.m.gain,null);
+assert.match(all.message,/12月25日/);assert.match(all.message,/本周目标｜净增100套/);
+assert.equal(scopeModel(company,{...fri,items:[{payload:plan}]}).m.week,5);
+assert.equal(scopeModel(company,{...fri,items:[{payload:{...plan,status:'draft'}}]}).m.week,null);
+assert.equal(scopeModel(company,{...fri,meetings:[]}).listingReview,null);
+assert.equal(scopeModel(company,fri,{...mon,private:false}).listingReview,undefined);
+const later=as_of=>({...fri,imports:[{as_of,created_at:'next'}]});
+assert.equal(scopeModel(view,later('2026-12-20')).listingReview.rows[1].before.met,1);
+assert.equal(scopeModel(view,later('2026-12-21')).reviewWeek,undefined);
+assert.equal(scopeModel(company,fri,{...mon,today:'2026-12-28'}).m.week,null);
+assert.equal(scopeModel(company,fri,{...mon,today:'2026-12-28'}).reviewWeek,undefined);
+console.log('OK · Monday table, Christmas target, partial comparison, firsts, exits, rollover');

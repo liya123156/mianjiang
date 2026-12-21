@@ -92,8 +92,23 @@
   const days=daysInMonth(x.asOf), t=Number(x.asOf.slice(8,10))/days;
   const stores=x.stores||[], regions=x.regions||[], groups=x.groups||[], people=x.staff||[];
   const isNew=x.hasListing!==false, date=md(x.asOf),week=md(x.weekStart)&&md(x.weekEnd)?md(x.weekStart)+'—'+md(x.weekEnd):'';
-  const baseline=x.baselineOnly||!!(x.weekStart&&x.asOf<x.weekStart);
-  const ofWeek=baseline?'上周净增':'本周净增', gain=r=>baseline?r.prior:r.gain;
+  const review=x.reviewWeek,baseline=!!review||x.baselineOnly||!!(x.weekStart&&x.asOf<x.weekStart);
+  // Keep the current week's cards intact. Only the tables use the completed week's rows.
+  const reviewRows=new Map();
+  if(review){
+   reviewRows.set(m,review.m);
+   for(const key of ['regions','stores','groups']){
+    (x[key]||[]).forEach((r,i)=>{
+     const prev=review[key]?.[i];
+     if(prev&&['level','name','region','store','group'].every(k=>r[k]===prev[k]))reviewRows.set(r,prev);
+    });
+   }
+  }
+  const ofWeek=baseline?'上周净增':'本周净增';
+  const gain=r=>review?(reviewRows.get(r)?.gain??null):baseline?r.prior:r.gain;
+  const weekTarget=r=>review?(reviewRows.get(r)?.week??null):r.week;
+  const reviewDate=review?'上周 '+md(review.weekStart)+'—'+md(review.weekEnd)+'（截至'+md(review.asOf)+'）':'';
+  const reviewTotal=review?'上周目标 '+amount(weekTarget(m))+'   ·   净增 '+amount(gain(m))+'   ·   达成率 '+pair(gain(m),weekTarget(m)):'';
   const months=[x.prevMonth+'月',x.curMonth+'月'],unmet=r=>isNew?sum(r.nnov,r.ndec):null;
   const alerts=(x.alerts||[]).map(v=>String(v??'').trim()).filter(Boolean).slice(0,3);
   const nA=Math.max(alerts.length,1),quality=x.quality||{};
@@ -163,7 +178,7 @@
    const height=77+blocks.reduce((a,d)=>a+d.h+13,0)+9;
    box(l,y,w,height,19,'#fffaf5','#f5d5b9',2);
    txt('经营提醒',l+28,y+42,33,orange,700);
-   if(has(m.prior))txt('上周'+(m.prior<0?'净减 ':'净增 ')+amount(Math.abs(m.prior)),l+w-30,y+42,27,orange,600,'right');
+   if(!review&&has(m.prior))txt('上周'+(m.prior<0?'净减 ':'净增 ')+amount(Math.abs(m.prior)),l+w-30,y+42,27,orange,600,'right');
    let pos=y+75;
    blocks.forEach(({text,fs,h},i)=>{
     const yy=pos+h*.5;
@@ -214,14 +229,14 @@
   }
   function unitSummary(l,y,w,h){
    const rows=co?regions:stores;
-   card(l,y,w,h,co?'各大区进展':'各店进展',baseline?'周进度待更新，表内列上周净增':'本周按月累计套数之差计算');
+   card(l,y,w,h,co?'各大区进展':'各店进展',review?reviewDate:baseline?'周进度待更新，表内列上周净增':'本周按月累计套数之差计算');
    const cols=columns(l+pad,w-pad*2,[198,94,89,116,95,100,114]);
-   head(cols,y+59,42,[co?'大区':'门店','月目标','已见','月达成率','周目标',ofWeek,baseline?'TOP未见':'周达成率'],19.5);
+   head(cols,y+59,42,[co?'大区':'门店','月目标','已见','月达成率',review?'上周目标':'周目标',ofWeek,review?'上周达成率':baseline?'TOP未见':'周达成率'],19.5);
    const rh=(h-113)/Math.max(rows.length,1);
    rows.forEach((r,i)=>{
     const cy=y+101+rh*(i+.5);
     if(i)line(l+pad,cy-rh/2,l+w-pad,cy-rh/2);
-    values(cols,cy,[[r.name,ink,700],r.target,r.met,pair(r.met,r.target),[r.week,p,700],[gain(r),gain(r)===0?orange:ink,600],baseline?r.top:pair(r.gain,r.week)],22);
+    values(cols,cy,[[r.name,ink,700],r.target,r.met,pair(r.met,r.target),[weekTarget(r),p,700],[gain(r),gain(r)===0?orange:ink,600],baseline&&!review?r.top:pair(gain(r),weekTarget(r))],22);
    });
   }
   function chances(l,y,w,h){
@@ -266,10 +281,10 @@
    const sc=stores.filter(s=>s.stock>0&&gain(s)===0&&(baseline||s.week!==0));
    const pace=stores.filter(s=>s.target>0&&ratio(s.met,s.target)>=t);
    const sub=co?pace.length+'家店月达成率不低于时间进度'+(stores.some(s=>has(gain(s)))?'   ·   '+sc.length+'家店'+ofWeek+'为0':''):zero.length+'组本月面见0套  ·  涉及'+amount(zero.reduce((v,g)=>v+g.stock,0))+'在售房源';
-   card(l,y,w,h,co?n+'家门店面见进度':stores.length+'家门店 · '+n+'个店组面见进度',sub);
+   card(l,y,w,h,co?n+'家门店面见进度':stores.length+'家门店 · '+n+'个店组面见进度',review?reviewTotal+'   ·   '+sub:sub);
    const cols=columns(l+pad,w-2*pad,co?[106,188,76,75,97,111,90,91,113,85,103,87]:[196,85,84,79,81,110,94,101,101,101,101,103]);
    const ty=y+62,hh=63,rh=(h-ty+y-hh-81)/Math.max(n,1),fs=Math.min(23,rh*.65);
-   const labels=co?['大区','门店','月目标','本月|已见','面见率','月目标|达成率','本周|目标',baseline?'上周|净增':'本周|净增',baseline?'累计|次数':'周目标|达成率','TOP|未见','新挂牌|未见','报告|送出份数']
+   const labels=co?['大区','门店','月目标','本月|已见','面见率','月目标|达成率',review?'上周|目标':'本周|目标',baseline?'上周|净增':'本周|净增',review?'上周|达成率':baseline?'累计|次数':'周目标|达成率','TOP|未见','新挂牌|未见','报告|送出份数']
     :['门店','店组','在售','本月|已见','累计|次数','面见率',ofWeek.slice(0,2)+'|净增','门店TOP|未见','户型TOP|未见',months[0]+'挂牌|未见',months[1]+'挂牌|未见','报告|送出份数'];
    head(cols,ty,hh,labels,20);
    let pos=ty+hh;
@@ -287,7 +302,7 @@
      if(co?flagged:u.met===0){
       const cell=cols[co?7:3];box(cell.l+12,cy-rh*.38,cell.w-24,rh*.76,8,warm);
      }
-     const data=co?[undefined,[u.name,flagged?orange:ink,flagged?700:600],u.target,[u.met,ink,700],pair(u.met,u.stock),[pct(level),has(level)&&level>=t?teal:deep,600],[u.week,p,700],[val,flagged?orange:ink,600],baseline?u.times:pair(u.gain,u.week),u.top,unmet(u),u.sent]:
+     const data=co?[undefined,[u.name,flagged?orange:ink,flagged?700:600],u.target,[u.met,ink,700],pair(u.met,u.stock),[pct(level),has(level)&&level>=t?teal:deep,600],[weekTarget(u),p,700],[val,flagged?orange:ink,600],baseline&&!review?u.times:pair(val,weekTarget(u)),u.top,unmet(u),u.sent]:
       [undefined,[u.name,ink,600],u.stock,[u.met,u.met===0?orange:ink,700],u.times,pair(u.met,u.stock),[val,val>0?teal:muted,600],u.ua,u.ub,[isNew?u.nnov:null,p,600],[isNew?u.ndec:null,p,600],u.sent];
      values(cols,cy,data,fs);pos+=rh;
     });
@@ -323,7 +338,12 @@
     people.filter(r=>r.group===group).forEach(r=>rows.push({r,label:g?r.name:(group||'未分组')+' '+r.name}));
    });
    const h=rowH*rows.length+224;
-   card(margin,y,body,h,'店组与个人进度','按房源维护人统计   ·   '+groups.length+'个组，'+people.length+'位维护人');
+   card(margin,y,body,h+(review?54:0),'店组与个人进度','按房源维护人统计   ·   '+groups.length+'个组，'+people.length+'位维护人');
+   if(review){
+    txt(reviewDate,margin+pad,y+101,24,muted,500,'left',body*.43);
+    txt(reviewTotal,margin+body-pad,y+101,25,deep,600,'right',body*.52);
+    y+=54;
+   }
    const cols=columns(margin+pad,body-2*pad,[209,80,80,82,134,119,120,120,126,121]);
    head(cols,y+83,74,['店组 / 维护人','在售|套数','已见|套数','面见|次数','面见率','门店TOP|已见套数','户型TOP|已见套数',ofWeek.slice(0,2)+'净增|套数','重点未见|套数','报告送出|份数'],23);
    rows.forEach(({r,label,fill,color},i)=>{

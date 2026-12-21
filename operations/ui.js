@@ -989,25 +989,52 @@ async function metHouseImage(options={}){
   if(ed.drafts.has(key))x.message=ed.drafts.get(key);
   return x;
  }
+ function listingComparison(x){
+  const w=x.listingReview;
+  if(!w)return '';
+  const span=(a,b)=>a.slice(5)+' 至 '+b.slice(5);
+  const rows=[...w.rows,{month:null}];
+  const total=(p,k)=>w.rows.reduce((n,r)=>n+r[p][k],0);
+  const trend=(a,b)=>a+' → '+b+' 套';
+  const body=rows.map(r=>{
+   const line=k=>r.month?trend(r.before[k],r.last[k]):trend(total('before',k),total('last',k));
+   return '<tr><th scope="row">'+E(r.month?r.month+'月挂牌':'合计')+'</th><td>'+E(line('met'))+'</td><td>'+E(line('first'))+'</td></tr>';
+  }).join('');
+  const pending=x.reviewWeek&&w.until<x.reviewWeek.weekEnd;
+  const diff=total('last','first')-total('before','first');
+  const action=diff<=0&&x.m.nnov+x.m.ndec>0?
+   '新挂牌首见'+(diff<0?'少了'+(-diff)+'套':'持平')+'，邀约可能还没转成面见。建议逐套核对谁来约、约在哪天、是否已见。':'';
+  return `<div class="brief-compare"><h4>新挂牌面见复盘 · 上上周 → 上周</h4>
+   <p>${E(span(w.before,w.beforeEnd))} → ${E(span(w.last,w.until))}${pending?'　·　上周数据未齐，仅对比两周同期':''}</p>
+   <table aria-label="新挂牌面见同期比较"><thead><tr><th scope="col">挂牌月份</th><th scope="col">去重面见</th><th scope="col">其中本月首见</th></tr></thead><tbody>${body}</tbody></table>
+   <p>按 ${E(x.asOf.slice(5))} 仍在售的房源统计。同一套房每周只计一次，本月首次面见只计入发生当周。</p>
+   ${action?'<p>'+E(action)+'</p>':''}</div>`;
+ }
  function dailyInsight(x,view){
   const auth=canPublish(view),editable=auth&&x.alerts.length>1;
-  const note=[x.stale&&'底表早于昨日，请先查看截止日期。',!x.planConfirmed&&'本周计划尚未确认。',!x.hasListing&&'挂牌月份数据不全，暂仅统计可识别的TOP。'].filter(Boolean).join(' ');
+  const note=[x.stale&&('面见数据截至'+x.asOf+'，后续数据待更新。'),x.companyOnly?(x.scope==='company'?'本周全司目标已确认，分店目标待确认。':'本周分店目标待确认。'):!x.planConfirmed&&'本周计划尚未确认。',!x.hasListing&&'挂牌月份数据不全，暂仅统计可识别的TOP。'].filter(Boolean).join(' ');
   return `<section class="block ops-panel brief-insight" id="daily-insight"><div class="brief-head"><h3>经营提醒</h3><span>${E(x.weekStart.slice(5))} 至 ${E(x.weekEnd.slice(5))}　·　${E(x.focus)}</span></div>
     ${note?'<div class="ops-notice">'+E(note)+'</div>':''}
     <ol>${x.alerts.map((t,i)=>'<li><span>'+E(t)+'</span>'+(i&&editable&&!t.startsWith('两店')?'<button type="button" data-ops="brief-pick" data-position="'+i+'">置顶</button>':'')+'</li>').join('')}</ol>
+    ${listingComparison(x)}
     <p class="ops-muted">${E(x.qualityText)}</p>
     <div class="ops-actions">${auth?'<button class="btn primary" data-ops="brief-preview">预览公示主图</button><button class="btn" data-ops="brief-copy">复制公示主图</button>':''}<a href="#daily-message">查看话术</a><a href="#daily-package">公示资料包</a><a href="handover/#daily-publication-guide" target="_blank" rel="noopener">查看交接 SOP ↗</a></div>
     ${editable?'<details class="ops-secondary"><summary>调整主图重点 · 可选本机 AI</summary><p>直接置顶一条提醒，或由本机 AI 从已核算的提醒中选一条。仅使用脱敏摘要，不改写数字。首次使用需下载约 1.2–1.8 GB 模型，普通公示无需下载。</p><button class="btn" data-ops="brief-ai">请 AI 选择重点</button> <button class="btn" data-ops="brief-reset">恢复原顺序</button> <span id="brief-ai-result" role="status"></span></details>':''}
     </section>`;
  }
  // The daily table must use the same week and baseline as the poster, including Mondays.
- function applyBriefWeek(table,x){
+ function applyBriefWeek(table,brief){
+  const x=brief?.reviewWeek||brief;
   if(!x||!table.rows||!table.columnGroups||!table.columns)return;
   const fields=['week_target','week_gain','week_rate'],skip=key=>fields.includes(key);
   const cols=table.columns.filter(c=>!skip(c.key)),groups=table.columnGroups.filter(g=>!g.keys?.some(skip));
   const at=cols.findIndex(c=>c.key==='city_report_count'),i=groups.findIndex(g=>g.keys?.includes('city_report_count'));
   cols.splice(at<0?cols.length:at,0,...fields.map((key,k)=>({key,label:['周目标','净增','达成率'][k]})));
-  groups.splice(i<0?groups.length:i,0,{label:'本周面见（'+x.weekStart.slice(5)+' 至 '+x.weekEnd.slice(5)+'）',keys:fields,tone:'target'});
+  groups.splice(i<0?groups.length:i,0,{label:(brief.reviewWeek?'上周':'本周')+'面见（'+x.weekStart.slice(5)+' 至 '+x.weekEnd.slice(5)+'）',keys:fields,tone:'target'});
+  if(brief.reviewWeek){
+   const cutoff='上周面见截至 '+x.asOf+(x.asOf<x.weekEnd?'，尚未覆盖全周':'');
+   table.subtitle=[cutoff,table.subtitle].filter(Boolean).join('　·　');
+  }
   const lookup=[x.m,...x.regions,...x.stores,...x.groups];
   const elapsed=Math.max(0,(Date.parse(x.asOf)-Date.parse(x.weekStart))/86400000+1);
   table.columns=cols;table.columnGroups=groups;

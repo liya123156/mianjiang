@@ -14,9 +14,36 @@
  const flag=(h,k)=>root.WBModel.flag(h[k]),met=h=>flag(h,'本月是否面见'),a=h=>flag(h,'门店top户数'),b=h=>flag(h,'户型top户数'),top=h=>a(h)||b(h);
  // Anonymous views lack listing dates. Use only matched, closed aggregates for that exact import.
  const closedByImport={
+  '2026-12-18|2026-12-19T01:00:16.073562+00:00':{'上海全司':[1234,123,102,118,85,105,28]},
   '2026-12-13|2026-12-14T00:58:07.192937+00:00':{"上海全司":[1267,99,107,81,91,71,24],"花木大区":[203,13,14,13,13,12,4],"仁恒河滨城店":[54,2,4,3,4,2,1],"碧云店":[33,4,7,4,6,4,3],"御翠园店":[52,3,2,3,2,3,0],"浦东别墅旗舰店":[64,4,1,3,1,3,0],"陆家嘴大区":[508,33,41,26,35,23,5],"星河湾店":[133,6,10,6,8,6,1],"陆家嘴金融中心店":[80,3,4,3,4,2,2],"陆家嘴旗舰店":[99,6,9,4,9,4,0],"陆家嘴滨江店":[103,9,8,6,4,5,0],"顶级豪宅部":[93,9,10,7,10,6,2],"徐汇大区":[189,13,10,8,6,7,2],"嘉御庭公馆店":[40,1,3,2,2,2,2],"尚海湾店":[70,5,2,3,2,2,0],"徐汇滨江店":[79,7,5,3,2,3,0],"滨江古北大区":[76,7,9,7,9,7,5],"融创滨江壹号院店":[53,6,8,2,8,2,2],"长宁古北店":[23,1,1,5,1,5,3],"黄浦大区":[291,33,33,27,28,22,8],"黄浦滨江店":[86,11,14,6,11,3,2],"新天地一店":[62,7,5,9,4,9,1],"新天地二店":[58,4,7,4,6,4,3],"复兴香园店":[85,11,7,8,7,6,2]},
   '2026-12-15|2026-12-16T01:59:29.76682+00:00':{"上海全司":[1264,112,107,96,91,85,27],"花木大区":[203,15,14,15,13,14,4],"仁恒河滨城店":[55,2,4,4,4,3,1],"碧云店":[34,5,7,5,6,5,3],"御翠园店":[51,3,2,3,2,3,0],"浦东别墅旗舰店":[63,5,1,3,1,3,0],"陆家嘴大区":[507,38,41,33,35,30,8],"星河湾店":[134,6,10,8,8,8,1],"陆家嘴金融中心店":[81,3,4,7,4,6,3],"陆家嘴旗舰店":[99,7,9,5,9,5,2],"陆家嘴滨江店":[103,11,8,6,4,5,0],"顶级豪宅部":[90,11,10,7,10,6,2],"徐汇大区":[185,15,10,8,6,7,2],"嘉御庭公馆店":[40,1,3,2,2,2,2],"尚海湾店":[67,5,2,3,2,2,0],"徐汇滨江店":[78,9,5,3,2,3,0],"滨江古北大区":[76,9,9,8,9,7,5],"融创滨江壹号院店":[53,8,8,3,8,2,2],"长宁古北店":[23,1,1,5,1,5,3],"黄浦大区":[293,35,33,32,28,27,8],"黄浦滨江店":[85,11,14,6,11,3,2],"新天地一店":[64,7,5,11,4,11,1],"新天地二店":[61,5,7,7,6,7,3],"复兴香园店":[83,12,7,8,7,6,2]}
  };
+ // Compare the same weekdays in both weeks, on the same current active inventory.
+ // A house first met earlier this month contributes coverage, but no new first meeting.
+ function listingReview(x,houses,events){
+  const last=plus(x.weekStart,-7),before=plus(last,-7),until=x.asOf<x.weekStart?x.asOf:plus(x.weekStart,-1);
+  if(before<x.month+'-01'||until<last||!x.hasListing)return null;
+  const dates={before,beforeEnd:plus(until,-7),last,until};
+  const buckets=[plus(x.month+'-01',-1).slice(0,7),x.month];
+  const active=houses.filter(h=>buckets.includes(dt(h['房源新增时间']).slice(0,7)));
+  const visits=new Map();
+  for(const e of events){
+   const k=id(e),date=dt(e['面见时间']);
+   if(!k||!date)continue;
+   if(!visits.has(k))visits.set(k,[]);
+   visits.get(k).push(date);
+  }
+  if(!active.length||active.some(h=>!id(h)||met(h)!==visits.has(id(h))))return null;
+  const rows=buckets.map(month=>{
+   const sets=active.filter(h=>dt(h['房源新增时间']).startsWith(month)).map(h=>visits.get(id(h))||[]);
+   function period(start,end){
+    const seen=sets.filter(ds=>ds.some(d=>d>=start&&d<=end));
+    return {met:seen.length,first:seen.filter(ds=>ds.every(d=>d>=start)).length};
+   }
+   return {month:Number(month.slice(5)),before:period(before,dates.beforeEnd),last:period(last,until)};
+  });
+  return {...dates,rows};
+ }
  function make(d,view,opt={}){
   const M=root.WBModel,src=d.imports?.[0],asOf=dt(src?.as_of),month=opt.month||d.month||asOf.slice(0,7);
   if(!asOf||!asOf.startsWith(month+'-'))throw Error('底表日期与公示月份不一致，请刷新数据');
@@ -27,6 +54,9 @@
   const items=d.items||[], allPlans=[...(opt.plans||[]),...(d.companyWeekPlans||[]),...items].filter(r=>r.payload?.recordType==='company-week-plan'&&r.payload.periodStart===weekStart&&r.payload.periodEnd===weekEnd).sort((x,y)=>(Date.parse(y.updated_at)||0)-(Date.parse(x.updated_at)||0));
   // A public copy may omit status. It must never confirm itself or supersede an explicit draft.
   const latest=allPlans[0], frozen=root.WBDec14?.plan?.payload;
+  // Only the company target was confirmed for Christmas week. Never apportion it here.
+  const holiday=weekStart==='2026-12-21'&&weekEnd==='2026-12-27';
+  const companyOnly=holiday&&!latest;
   const sameVersion=allPlans.filter(r=>r.updated_at===latest.updated_at);
   const marked=sameVersion.filter(r=>Object.hasOwn(r.payload,'status'));
   const saved=marked[0]?.payload;
@@ -63,7 +93,7 @@
    const agg=fn=>sum(keys.map(fn)),count=fn=>hs.filter(fn).length,metric=M.metrics(hs,events);
    const achieved=metric.met,prev=personal?null:agg(s=>countOn(base,s,group)),old=personal?null:agg(s=>countOn(priorBase,s,group));
    const target=canGoal?(all?num(alloc?.companyTarget):null)??agg(s=>num(goals[s]??months.get(s)?.target)):null;
-   const week=canGoal?(all?num(plan?.target):null)??agg(s=>num(weeks.get(s)?.weeklyTarget)):null;
+   const week=canGoal?(all?num(plan?.target)??(companyOnly?100:null):null)??agg(s=>num(weeks.get(s)?.weeklyTarget)):null;
    const stock=hs.length, ua=count(h=>a(h)&&!met(h)),ub=count(h=>b(h)&&!met(h)),unseen=count(h=>top(h)&&!met(h));
    const rec={level,name:label,region:rg,store:st,group:short(group,st),manager:group?root.WBManagerDirectory?.nameFor({region:rg,store:st,group})||'':'',
     stock,met:achieved,times:metric.met_count,gift:metric.gift,week,target,gain:!baselineOnly&&prev!=null?achieved-prev:null,prior:base>=start&&base<=asOf&&prev!=null&&old!=null?prev-old:null,
@@ -114,6 +144,24 @@
   const quality=q?.total===m.met&&q.counts?q.counts:null;
   const raw=String(plan?.strategyText||''),focus=opt.focus||plan?.dailyFocus||(/新挂牌|新出房/.test(raw)?'双TOP与新挂牌':/出售动机|价格预期|面见质量/.test(raw)?'双TOP与面见质量':/城市报告/.test(raw)?'双TOP与城市报告':'门店TOP与户型TOP');
   const model={scope,name,region,asOf,month,weekStart,weekEnd,curMonth,prevMonth,phase,previousAsOf,baselineOnly,focus,planConfirmed:!!plan,stale:today>plus(asOf,1),m,regions,stores,groups,staff,items:details,quality,feedback:quality?q.feedback:null,harvest:quality?q.total-q.counts.U:null,assigned,reportAsOf:report?.date||'',hasListing:m.nov!=null};
+  model.companyOnly=companyOnly;
+  model.holiday=holiday;
+  if(holiday&&!opt.focus&&!plan?.dailyFocus)model.focus='12月25日圣诞重点周 · 双TOP与新挂牌';
+  if(baselineOnly&&asOf>=plus(weekStart,-7)){
+   // The current week's cards keep their own target and a pending result.
+   // Reuse the previous period's plan and baseline for all three table columns.
+   const {weekStart,weekEnd,m,regions,stores,groups}=make(d,view,{...opt,today:asOf,private:false});
+   model.reviewWeek={weekStart,weekEnd,asOf,m,regions,stores,groups};
+  }
+  if(opt.private&&Array.isArray(d.meetings)&&(baselineOnly||holiday))model.listingReview=listingReview(model,houses,events);
+  // The public view has no meeting timestamps. Only show checked company totals for this exact import.
+  if(!opt.private&&holiday&&scope==='company'&&asOf==='2026-12-18'&&src.created_at==='2026-12-19T01:00:16.073562+00:00'&&
+     m.stock===1234&&m.met===123&&m.nnov===85&&m.ndec===105){
+   model.listingReview={before:'2026-12-07',beforeEnd:'2026-12-11',last:'2026-12-14',until:asOf,rows:[
+    {month:11,before:{met:5,first:3},last:{met:4,first:1}},
+    {month:12,before:{met:5,first:4},last:{met:4,first:2}}
+   ]};
+  }
   return Object.assign(model,root.WBDailyCopy.compose(model));
  }
  root.WBDailyBrief=Object.freeze({make});
