@@ -643,7 +643,7 @@ ${strategies}`;
   }
   extra[4]='<details class="weekly-review-extra d21-live"><summary>单店复盘记录与后续补充</summary><div id="store-review-host"></div></details>';
   extra[5]='<div id="company-week-plan-host"></div>';
-  return hero('12 月 21 日经营复盘 · '+view.name,'上周 12 月 14—20 日 · 面见截至 18 日，19—20 日待补 · 城市报告截至 20 日')+
+  return hero('12 月 21 日经营复盘 · '+view.name,'上周 12 月 14—20 日 · 面见截至 20 日 · 城市报告截至 20 日')+
    root.WBWeeklyReview.toolbar()+'<div class="ops-actions"><button class="btn primary" data-ops="copy-review">复制当前复盘</button></div>'+edition.render(view,block,extra);
  }
  function reviewDecember(view){
