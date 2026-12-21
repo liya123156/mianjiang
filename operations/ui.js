@@ -614,7 +614,7 @@ ${strategies}`;
   return lines.join('\n');
  }
  function reviewTextWithNovember(view=currentView){
-  if(currentMonth==='2026-12'&&root.WBWeeklyReview)return root.WBWeeklyReview.text(view,root.WBWeeklyReview.historical()?'':reviewText(view));
+  if(currentMonth==='2026-12'&&root.WBWeeklyReview)return root.WBWeeklyReview.text(view,root.WBWeeklyReview.historical()||root.WBWeeklyReview.current21?.()?'':reviewText(view));
   const sections=novemberClosingSections(view);
   if(sections)return closingReviewText(sections);
   const text=reviewText(view),ctx=reviewContext(view),marker='六、11月份目标及核心策略\n';
@@ -627,7 +627,27 @@ ${strategies}`;
   const start=text.indexOf(marker);
   return text.slice(0,start)+marker+'以感恩连接为主题，将文化共识转化为全量顾客服务、在售业主面见和重点房源经营行动；管理方式升级为“组织进展＋逐套机会池”双层管理。\n\n'+reviewNovemberPlanTextV2(ctx);
  }
+ function reviewDec21(view){
+  const edition=root.WBDec21,image=edition.progress(view);
+  currentView={...view,kpis:image?.kpis||[],sections:image?[{id:'review-progress',blocks:[image.block]}]:[]};
+  document.getElementById('copy-progress-image').hidden=!image;
+  const extra=[],loaded=data(),live=loaded?.housing?.length?loaded:loaded?.companyProgress;
+  // Live, access-controlled records stay outside the published review and its text export.
+  if(live?.housing?.length){
+   const date=E(live.imports?.[0]?.as_of||'待核实');
+   if(view.scope!=='company'){
+    const ctx=reviewContext(view),groups=ctx?.progress?.rows?.filter(r=>r._level==='group'&&(view.scope==='region'?r.region===view.region:r.store===(view.store||view.name)))||[];
+    if(groups.length)extra[0]='<details class="weekly-review-extra d21-live"><summary>查看店组数据 · 系统截至 '+date+'</summary>'+reviewMetricTable('店组面见进展',groups)+'</details>';
+   }
+   if(view.scope!=='store'&&qualityData(view)?.private)extra[2]='<details class="weekly-review-extra d21-live"><summary>查看本范围面见反馈原文 · 系统截至 '+date+'</summary>'+qualityPanel(view)+'</details>';
+  }
+  extra[4]='<details class="weekly-review-extra d21-live"><summary>单店复盘记录与后续补充</summary><div id="store-review-host"></div></details>';
+  extra[5]='<div id="company-week-plan-host"></div>';
+  return hero('12 月 21 日经营复盘 · '+view.name,'上周 12 月 14—20 日 · 面见截至 18 日，19—20 日待补 · 城市报告截至 20 日')+
+   root.WBWeeklyReview.toolbar()+'<div class="ops-actions"><button class="btn primary" data-ops="copy-review">复制当前复盘</button></div>'+edition.render(view,block,extra);
+ }
  function reviewDecember(view){
+  if(root.WBWeeklyReview.current21?.())return reviewDec21(view);
   const weekly=root.WBWeeklyReview,archived=weekly.historical(),ctx=reviewContext(view);
   const period=weekly.current14()?'12月7日—13日':'12月1日—6日',cutoff=ctx?.d.imports[0]?.as_of||'待导入';
   if(ctx)currentView={...view,sections:[{id:'review-progress',blocks:[ctx.progress]}]};
@@ -1665,7 +1685,7 @@ TOP重点房源
   if(!archiveMonth&&planHost&&(planReview||planAdmin)&&currentMonth>'2026-11'&&root.WBCompanyWeekPlan){
    const weekly=currentMonth==='2026-12'?root.WBWeeklyReview:null;
    const planRenderer=weekly?{
-    renderSavedPlan:(row,info)=>weekly.plan(row,{...info,view}),
+    renderSavedPlan:(row,info)=>weekly.current21?.()?root.WBDec21.savedPlan(row,{...info,view},weekly.plan):weekly.plan(row,{...info,view}),
     savedPlanText:(row,info)=>weekly.planText(row,{...info,view})
    }:null;
    root.WBCompanyWeekPlan.mount({host:planHost,month:currentMonth,cloud:C,notify,businessData:data()?.companyProgress||data(),readOnly:planReview,...(weekly?weekly.editorContext('company'):null),...(planReview?planRenderer:null),...(weekly&&planAdmin?{normalizeStrategyText:weekly.strategyForEditor}:null)});

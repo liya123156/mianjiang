@@ -134,6 +134,7 @@
 <link rel="stylesheet" href="operations/company-week-plan.css?v=20261116-public-week-report-01">
 <link rel="stylesheet" href="operations/weekly-review.css?v=20261207-review-03">
 <link rel="stylesheet" href="operations/dec14-review.css?v=20261214-03">
+<link rel="stylesheet" href="operations/dec21-review.css?v=20261221-review-01">
 <style>
 .brief-insight{border:1px solid #e6dcf4;background:linear-gradient(115deg,#fff,#fbf8ff);margin:16px 0;padding:18px 24px}
 .brief-compare{margin:16px 0 12px;border-top:1px solid #e9dff4;padding-top:14px}
@@ -230,7 +231,8 @@
 <script src="operations/dec14-sections.js?v=20261214-03"></script>
 <script src="operations/dec14-review.js?v=20261214-03"></script>
 <script src="operations/week-progress-dec14.js?v=20261214-01"></script>
-<script src="operations/weekly-review.js?v=20261214-03"></script>
+<script src="operations/dec21-review.js?v=20261221-review-01"></script>
+<script src="operations/weekly-review.js?v=20261221-review-01"></script>
 <script src="operations/review-ai.js?v=20261214-edition-04"></script>
 <script src="operations/daily-copy.js?v=20261221-week-review-01"></script>
 <script src="operations/daily-model.js?v=20261221-week-review-01"></script>
@@ -238,7 +240,7 @@
 <script src="operations/daily-extra.js?v=20261214-edition-04"></script>
 <script src="operations/daily-ai.js?v=20261214-edition-04"></script>
 <script src="operations/daily-bundle.js?v=20261217-feedback-01"></script>
-<script src="operations/ui.js?v=20261221-week-review-01"></script>
+<script src="operations/ui.js?v=20261221-review-01"></script>
 <script>
 'use strict';
 let progressImageUrl = '';
@@ -306,7 +308,7 @@ function progressImagePlan(view, block, month, meta) {
     widths[allocationIndex]=allocationWidth; width+=extra; tableWidth+=extra;
   }
   const x = [padding]; widths.forEach(w => x.push(x[x.length-1] + w));
-  return {width,padding,tableWidth,widths,x,expanded,title:monthLabel(month) + '面见及礼物进展',scope:view.name,subtitle:[meta.cutoff,block.subtitle].filter(Boolean).join(' · '),columns,identityCount,groups:block.columnGroups,rows:block.rows,kpis:view.kpis};
+  return {width,padding,tableWidth,widths,x,expanded,title:monthLabel(month) + '面见及礼物进展',scope:view.name,subtitle:[block.reviewCutoff||meta.cutoff,block.subtitle].filter(Boolean).join(' · '),columns,identityCount,groups:block.columnGroups,rows:block.rows,kpis:view.kpis};
 }
 function createProgressImage(view, block, month, meta) {
   const plan = progressImagePlan(view,block,month,meta);

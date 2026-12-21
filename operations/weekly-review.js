@@ -4,8 +4,9 @@
  const C=root.WBWeeklyReviewContent,B=root.WBReviewBaseline;
  const E=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const key=view=>view.scope==='company'?'company':view.scope+':'+view.name;
- const edition=id=>[B.id,C.id].includes(id)?id:(root.WBDec14?.id||C.id);
+ const edition=id=>[B.id,C.id,root.WBDec14?.id,root.WBDec21?.id].filter(Boolean).includes(id)?id:(root.WBDec21?.id||root.WBDec14?.id||C.id);
  const selected=()=>edition(new URL(root.location.href).searchParams.get('reviewWeek'));
+ const current21=()=>selected()===root.WBDec21?.id;
  const current14=()=>selected()===root.WBDec14?.id;
  const historical=()=>selected()===B.id;
  const list=items=>'<ul>'+items.map(x=>'<li>'+E(x)+'</li>').join('')+'</ul>';
@@ -13,15 +14,15 @@
  const relevant=(view,row)=>view.scope==='company'||(view.scope==='region'?row.region===(view.region||view.name):row.store===(view.store||view.name));
  function select(id){const url=new URL(root.location.href);url.searchParams.set('month',C.month);url.searchParams.set('tab','review');url.searchParams.set('reviewWeek',edition(id));url.hash='';root.history.pushState(null,'',url);}
  function context(month,view){
-  if(month!==C.month)return null;
+  if(month!==C.month||current21())return null;
   if(current14())return root.WBClosureDec13(view);
   const saved=B.views[key(view)];if(!saved)return null;
   return {view,s:{region:view.region||'',store:view.scope==='store'?(view.store||view.name):''},progress:saved.progress,root:saved.progress.rows.find(row=>row._level===view.scope)||saved.progress.rows[0],quality:saved.quality,facts:null,d:{imports:[{as_of:B.cutoff,created_at:B.sourceVersion}],housing:[],meetings:[]},archived:true,archiveHighlightsHtml:saved.highlightsHtml,archiveText:saved.text};
  }
  function toolbar(){
   const old=historical(),latest=current14();
-  const choices=[[root.WBDec14?.id,'12月7日—13日 · 本期复盘'],[C.id,'12月1日—6日 · 首周复盘'],[B.id,'12月1日—6日 · 更新前版本']];
-  return '<div class="weekly-review-toolbar"><label for="review-week-filter">复盘周期<select id="review-week-filter">'+choices.filter(([id])=>id).map(([id,label])=>'<option value="'+id+'" '+(id===selected()?'selected':'')+'>'+label+'</option>').join('')+'</select></label><div><span class="weekly-review-badge">'+(latest?'12月第二周':old?'历史版本':'12月首周')+'</span><p>'+(latest?'本周执行 · 12月14日—20日':old?'复盘周期 · 12月1日—6日':'执行周期 · 12月7日—13日')+'</p></div></div><p class="weekly-review-source"><a href="?month=2026-11&tab=review">查看11月月度复盘</a></p>';
+  const choices=[[root.WBDec21?.id,'12月14日—20日 · 本期复盘'],[root.WBDec14?.id,'12月7日—13日 · 第二周复盘'],[C.id,'12月1日—6日 · 首周复盘'],[B.id,'12月1日—6日 · 更新前版本']];
+  return '<div class="weekly-review-toolbar"><label for="review-week-filter">复盘周期<select id="review-week-filter">'+choices.filter(([id])=>id).map(([id,label])=>'<option value="'+id+'" '+(id===selected()?'selected':'')+'>'+label+'</option>').join('')+'</select></label><div><span class="weekly-review-badge">'+(current21()?'12月第三周':latest?'12月第二周':old?'历史版本':'12月首周')+'</span><p>'+(current21()?'本周执行 · 12月21日—27日':latest?'执行周期 · 12月14日—20日':old?'复盘周期 · 12月1日—6日':'执行周期 · 12月7日—13日')+'</p></div></div><p class="weekly-review-source"><a href="?month=2026-11&tab=review">查看11月月度复盘</a></p>';
  }
  function content(view){
   if(!current14())return C;
@@ -153,6 +154,7 @@
  }
  function editorNote(kind){return historical()?`<p class="weekly-review-source">暂无${kind==='regional'?'12月首周单店复盘记录':'12月首周全司周计划'}。</p>`:'';}
  function text(view,baseText){
+  if(current21())return root.WBDec21.text(view);
   if(historical()){const saved=B.views[key(view)];return `12月1日—6日复盘 · 更新前版本｜${view.name}\n历史统计截至12月6日\n\n${saved?.text||''}\n\n五、大区周／月复盘\n更新前未保存12月单店周复盘记录。后续补充可在原系统记录入口查询。\n\n六、全司周目标及核心策略\n更新前未保存12月首周全司周计划。\n\n逐房反馈原文持续保留在原系统，当前反馈可能包含后续补录。`;}
   const c=content(view),report=c.reportReview,firstFour=baseText.indexOf('\n\n四、'),start=baseText.indexOf('一、本月目标达成结果');
   const result=(firstFour>=0?baseText.slice(0,firstFour):baseText).slice(start>=0?start:0).replace('一、本月目标达成结果\n','一、本月目标达成结果\n'+c.conclusion+'\n\n');
@@ -169,6 +171,6 @@
    '四、标杆门店与重点提醒\n'+(highlights||'本范围暂无专项提醒。')+(c.zeroNote?'\n'+c.zeroNote:''),
    '五、大区周／月复盘\n'+regionalText,'六、全司周目标及核心策略\n'+(root.WBCompanyWeekPlan?.text()||planUnavailable())].join('\n\n');
  }
- const editorContext=kind=>({reviewEdition:selected(),reviewPeriodStart:current14()?(kind==='regional'?C.periodStart:root.WBDec14.id):kind==='regional'?C.reviewedPeriodStart:historical()?B.periodStart:C.periodStart});
- root.WBWeeklyReview={selected,current14,content,historical,select,context,toolbar,conclusion,gifts,quality,highlights,regional,plan,planText,planModel,strategyForEditor,editorNote,editorContext,text};
+ const editorContext=kind=>({reviewEdition:selected(),reviewPeriodStart:current21()?(kind==='regional'?root.WBDec14.id:root.WBDec21.id):current14()?(kind==='regional'?C.periodStart:root.WBDec14.id):kind==='regional'?C.reviewedPeriodStart:historical()?B.periodStart:C.periodStart});
+ root.WBWeeklyReview={selected,current21,current14,content,historical,select,context,toolbar,conclusion,gifts,quality,highlights,regional,plan,planText,planModel,strategyForEditor,editorNote,editorContext,text};
 })(typeof window==='object'?window:globalThis);
