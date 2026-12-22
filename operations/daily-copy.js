@@ -47,7 +47,66 @@
     return '本周目标｜'+target+'　　本周进度｜'+result+rate;
   }
   // Collect evidence before ranking. Unknowns never qualify as 0, and an appointment is not a result.
+  function targetLine(label,target,done,weekly=false){
+    const goal=(weekly?'目标':'月目标')+(num(target)?count(target):'待确认');
+    const actual=!num(done)?'进度待更新':done<0?'较周初减少'+count(-done):(weekly?'已完成':'已面见')+count(done);
+    return label+'｜'+join([goal,actual,num(done)&&target>0&&'达成率'+pct(done,target)]);
+  }
+  function monthlyLeaders(stores){
+    const eligible=stores.filter(s=>s.astock>0&&s.am>0).sort((a,b)=>b.am/b.astock-a.am/a.astock||b.met-a.met);
+    if(!eligible.length)return '';
+    const best=eligible[0],leaders=eligible.filter(s=>s.am*best.astock===best.am*s.astock);
+    const result=leaders.map(s=>s.name+'已面见'+count(s.met)).join('，');
+    const tie=leaders.length>1;
+    return result+'，'+(tie?(leaders.length===2?'两店':leaders.length+'家店'):'')+'门店TOP面见率'+(tie?'均达':'达')+pct(best.am,best.astock)+'，'+(tie?'并列':'')+'全司第一！';
+  }
+  function distribution(x){
+    const {stores,m,curMonth}=x;
+    if(!(m.dec>0)||sum(stores,'dec')!==m.dec)return '';
+    // Rank all active listings from this month, including met and non-TOP houses.
+    const ranked=stores.filter(s=>s.dec>0).sort((a,b)=>b.dec-a.dec);
+    const cutoff=ranked[8]?.dec||1,selected=ranked.filter(s=>s.dec>=cutoff);
+    // For equal counts keep the published order within the last tier, otherwise put more meetings first.
+    selected.sort((a,b)=>b.dec-a.dec||(a.dec===cutoff?0:b.met-a.met));
+    const byCount=new Map();
+    for(const s of selected){
+      if(!byCount.has(s.dec))byCount.set(s.dec,[]);
+      byCount.get(s.dec).push(s.name);
+    }
+    const total=sum(selected,'dec');
+    return lines('📍'+curMonth+'月新挂牌房源主要集中在以下门店：',
+      ...Array.from(byCount,([n,names])=>'▪️'+(names.length>1?'各':'')+count(n)+'：'+names.join('、')),
+      '以上'+selected.length+'家门店合计'+count(total)+'，占全司'+curMonth+'月新挂牌房源的'+pct(total,m.dec)+'！');
+  }
+  function publication(x){
+    const {m,scope,quality:q,stores,groups,curMonth}=x;
+    const company=scope==='company',region=scope==='region',store=scope==='store';
+    const month=curMonth+'月',title=(company?'':x.name+'｜')+month+'聚力成交｜在售业主面见进展';
+    const progress=lines('1️⃣ #面见整体进展',targetLine('全盘',m.target,m.met),targetLine('门店TOP',m.ta,m.am),
+      targetLine('户型TOP',m.tb,m.bm),targetLine('本周',m.week,x.baselineOnly?null:m.gain,true));
+    const outcomes=join([q?.M>0&&count(q.M)+'了解了业主出售动机',q?.P>0&&count(q.P)+'明确了价格或交易条件']);
+    const qualityText=outcomes&&x.harvest>0?'本月已面见的'+count(m.met)+'房源中，'+count(x.harvest)+'有明确收获，其中'+outcomes:qualitySummary(x);
+    const zero=stores.filter(s=>s.astock>0&&s.am===0).sort((a,b)=>(b.dec||0)-(a.dec||0));
+    const names=zero.map(s=>s.name).join('、'),best=company&&monthlyLeaders(stores);
+    const highlight=company?lines('3️⃣ #月度标杆与重点提醒',best&&'🏆 月度标杆门店',best,
+      names&&'🚩 本月门店TOP仍零面见的门店',names,!best&&!names&&'门店TOP面见数据待更新'):
+      region?lines('3️⃣ #各店本周进展',...stores.map(s=>targetLine(s.name,s.week,s.gain,true)),names&&'🚩 本月门店TOP仍零面见的门店',names):
+      lines('3️⃣ #各组本月进展',...sorted(groups,'met').map(g=>g.name+'｜已面见'+count(g.met)+'，还有'+count(g.top)+'TOP房未面见'),
+        !groups.length&&'店组进展待更新');
+    const fresh=num(m.dec)&&num(m.ndec)?month+'新挂牌在售'+count(m.dec)+'，已面见'+count(m.dec-m.ndec)+
+      (m.ndec>0?'，仍有'+count(m.ndec)+'未面见'+(m.monthTopUnmet>0?'，其中包含'+count(m.monthTopUnmet)+'TOP房':''):''):'';
+    const opp=lines('4️⃣ #本月重点｜抓新挂牌、抓TOP房',fresh?'💣 '+fresh+'！':month+'新挂牌数据待更新',
+      company?distribution(x):'门店TOP还有'+count(m.ua)+'未面见，户型TOP还有'+count(m.ub)+'未面见，去重后共'+count(m.top));
+    const action=(x.holiday&&x.phase<=5?'🎄 抓住本周圣诞节拜访契机，':'')+'重点面见'+month+'新挂牌及TOP房业主，了解真实出售动机、挖掘价格空间，及时匹配意向客户，识别并加工出更多成交房！';
+    const message=[company?'各位梦想合伙人，大家上午好☀️':'各位战友，大家上午好☀️',
+      lines('🚀 '+title,'（截至'+date(x.asOf)+'）'),progress,lines('2️⃣ #面见质量与收获',qualityText),highlight,opp,
+      lines(action,store&&'📌 送出城市报告或伴手礼后，请及时在Power系统录入'),month+'聚力成交，全力冲刺梦想目标🚀'].join('\n\n');
+    const alerts=[fresh,names&&names+'本月门店TOP尚未面见',best,
+      m.top>0&&'门店TOP和户型TOP去重后，还有'+count(m.top)+'未面见',progress.split('\n').pop()].filter(Boolean).slice(0,3);
+    return {message,alerts,qualityText};
+  }
   function compose(x){
+    if(x.asOf>='2026-12-21'&&x.month==='2026-12')return publication(x);
     const {scope,m,phase=1,stores=[],groups=[],regions=[]}=x;
     const company=scope==='company', region=scope==='region', store=scope==='store';
     const cur=x.curMonth||Number(x.month?.slice(5,7)), prev=x.prevMonth||(cur===1?12:cur-1);

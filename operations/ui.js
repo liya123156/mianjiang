@@ -1032,7 +1032,7 @@ async function metHouseImage(options={}){
  }
  function dailyInsight(x,view){
   const auth=canPublish(view),editable=auth&&x.alerts.length>1;
-  const note=[x.stale&&('面见数据截至'+x.asOf+'，后续数据待更新。'),x.companyOnly?(x.scope==='company'?'本周全司目标已确认，分店目标待确认。':'本周分店目标待确认。'):!x.planConfirmed&&'本周计划尚未确认。',!x.hasListing&&'挂牌月份数据不全，暂仅统计可识别的TOP。'].filter(Boolean).join(' ');
+  const note=[x.stale&&('面见数据截至'+x.asOf+'，后续数据待更新。'),x.companyOnly?(x.scope==='company'?'本周全司目标已确认，分店目标待确认。':'本周分店目标待确认。'):!x.publicationSplit&&!x.planConfirmed&&'本周计划尚未确认。',!x.hasListing&&'挂牌月份数据不全，暂仅统计可识别的TOP。'].filter(Boolean).join(' ');
   return `<section class="block ops-panel brief-insight" id="daily-insight"><div class="brief-head"><h3>经营提醒</h3><span>${E(x.weekStart.slice(5))} 至 ${E(x.weekEnd.slice(5))}　·　${E(x.focus)}</span></div>
     ${note?'<div class="ops-notice">'+E(note)+'</div>':''}
     <ol>${x.alerts.map((t,i)=>'<li><span>'+E(t)+'</span>'+(i&&editable&&!t.startsWith('两店')?'<button type="button" data-ops="brief-pick" data-position="'+i+'">置顶</button>':'')+'</li>').join('')}</ol>
@@ -1049,7 +1049,7 @@ async function metHouseImage(options={}){
   const fields=['week_target','week_gain','week_rate'],skip=key=>fields.includes(key);
   const cols=table.columns.filter(c=>!skip(c.key)),groups=table.columnGroups.filter(g=>!g.keys?.some(skip));
   const at=cols.findIndex(c=>c.key==='city_report_count'),i=groups.findIndex(g=>g.keys?.includes('city_report_count'));
-  cols.splice(at<0?cols.length:at,0,...fields.map((key,k)=>({key,label:['周目标','净增','达成率'][k]})));
+  cols.splice(at<0?cols.length:at,0,...fields.map((key,k)=>({key,label:['周目标','已完成','达成率'][k]})));
   groups.splice(i<0?groups.length:i,0,{label:(brief.reviewWeek?'上周':'本周')+'面见（'+x.weekStart.slice(5)+' 至 '+x.weekEnd.slice(5)+'）',keys:fields,tone:'target'});
   if(brief.reviewWeek){
    const cutoff='上周面见截至 '+x.asOf+(x.asOf<x.weekEnd?'，尚未覆盖全周':'');
@@ -1065,8 +1065,8 @@ async function metHouseImage(options={}){
   });
  }
  function dailyCards(x){
-  const m=x.m,num=n=>n==null?'待设置':n+'套',pct=(n,t)=>t>0?'达成 '+Number((100*n/t).toFixed(2))+'%':'';
-  return [['本月目标',num(m.target),x.curMonth+'月在售业主面见'],['本月进度','已见 '+m.met+'套',[pct(m.met,m.target),'累计 '+m.times+'次'].filter(Boolean).join(' · ')],['本周目标',m.week==null?'待设置':'净增 '+num(m.week),x.weekStart.slice(5)+' 至 '+x.weekEnd.slice(5)],['本周进度',m.gain==null?'待更新':(m.gain<0?'净减 ':'净增 ')+num(Math.abs(m.gain)),m.gain==null?(x.baselineOnly&&m.prior!=null?'上周'+(m.prior<0?'净减':'净增')+Math.abs(m.prior)+'套':x.baselineOnly?'等待本周首份底表':'缺周初基准'):pct(m.gain,m.week)]];
+  const m=x.m,num=n=>n==null?'待设置':n+'套',pct=(n,t)=>t>0?'达成率 '+Number((100*n/t).toFixed(2))+'%':'';
+  return [['本月目标',num(m.target),x.curMonth+'月在售业主面见'],['本月进度','已面见 '+m.met+'套',[pct(m.met,m.target),'累计 '+m.times+'次'].filter(Boolean).join(' · ')],['本周目标',num(m.week),x.weekStart.slice(5)+' 至 '+x.weekEnd.slice(5)],['本周进度',m.gain==null?'待更新':(m.gain<0?'减少 ':'已完成 ')+num(Math.abs(m.gain)),m.gain==null?(x.baselineOnly&&m.prior!=null?'上周'+(m.prior<0?'减少':'已完成')+Math.abs(m.prior)+'套':x.baselineOnly?'等待本周首份底表':'缺周初基准'):pct(m.gain,m.week)]];
  }
  document.addEventListener('input',e=>{
   if(e.target.id!=='ops-message'||currentMode!=='daily'||currentMonth<'2026-12'||!data())return;

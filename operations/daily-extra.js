@@ -83,11 +83,11 @@
     if(a.bm>0)f.push('户型TOP '+a.bm+'套');
    }
    if([a.nov,a.dec,a.nnov,a.ndec].every(number)){
-    const recent=a.nov+a.dec-a.nnov-a.ndec;
-    if(recent>0&&recent<=r.met)f.push('新挂牌'+recent+'套');
+    const recent=a.dec-a.ndec;
+    if(recent>0&&recent<=r.met)f.push('本月新挂牌'+recent+'套');
    }
-   if(a.gain>0)f.splice(1,0,'本周净增'+a.gain+'套');
-   else if(!number(a.gain)&&a.prior>0)f.splice(1,0,'上周净增'+a.prior+'套');
+   if(a.gain>0)f.splice(1,0,'本周已完成'+a.gain+'套');
+   else if(!number(a.gain)&&a.prior>0)f.splice(1,0,'上周已完成'+a.prior+'套');
   }
   const notes=(r.outcomes||[]).filter(x=>outcomes[x.code]&&x.count>0).map(x=>x.count+'套'+outcomes[x.code]);
   if(!f.length&&r.meetingCount>r.met)f.push('已见'+r.met+'套，另有'+(r.meetingCount-r.met)+'次复见');
@@ -114,7 +114,7 @@
    lines.push('👏 '+label+'｜'+names+(tops.length>2?'等'+tops.length+(personal?'位':s.key==='group'?'组':'家'):'')+(tops.length>1?'并列第一':'')+'，'+what);
   }
   if(lines.length===1)return '';
-  lines.push('💜 为上榜伙伴点赞！今天多约一位业主，多问一句近期打算，让每一次见面都能帮顾客往前走一步。');
+  lines.push('💜 为上榜伙伴点赞！今天多约一位业主，多问一句近期打算，让每一次见面都能帮顾客往前走一步！');
   return lines.join('\n');
  }
  function badge(p,x,y,rank){
@@ -186,7 +186,7 @@
   }
   put('多面见  ·  多沟通  ·  多服务',500,y+21,29,purple,true);
   put('门店、店组同率时依次看套数、次数。个人面见率按本人维护的在售房源计算。',500,y+62,18,muted,false,940);
-  put('新挂牌指上月和本月，可能与TOP重叠。收获摘自系统反馈，按房源去重。数据截至'+board.asOf+'。',500,y+94,18,muted,false,940);
+  put('新挂牌指当月挂牌，可能与TOP重叠，收获摘自系统反馈，按房源去重，数据截至'+board.asOf,500,y+94,18,muted,false,940);
   return p.save();
  }
  // The detail table omits duration. Join it only on a unique source match.

@@ -14,7 +14,7 @@ const [src,out,date=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).
  try{
   const page=await browser.newPage({timezoneId:'Asia/Shanghai',acceptDownloads:true});
   await page.route(/^https?:/,r=>r.abort());
-  for(const name of ['december-targets','city-report-december','core','manager-directory','quality-feed','quality-rules','quality','benchmark-board','met-house-feedback','send-package','company-week-plan','dec14-sections','dec14-review','daily-copy','daily-model','daily-poster','daily-extra','daily-bundle'])
+  for(const name of ['december-targets','city-report-december','core','manager-directory','quality-feed','quality-rules','quality','benchmark-board','met-house-feedback','send-package','company-week-plan','dec14-sections','dec14-review','dec21-review','daily-copy','daily-model','daily-poster','daily-extra','daily-bundle'])
    await page.addScriptTag({path:path.join(__dirname,'..','operations',name+'.js')});
   // Keep this export offline, including any poster assigned to this cutoff.
   const poster=await page.evaluate(()=>WBDailyBundle.feedbackPoster);

@@ -14,6 +14,7 @@
  const flag=(h,k)=>root.WBModel.flag(h[k]),met=h=>flag(h,'本月是否面见'),a=h=>flag(h,'门店top户数'),b=h=>flag(h,'户型top户数'),top=h=>a(h)||b(h);
  // Anonymous views lack listing dates. Use only matched, closed aggregates for that exact import.
  const closedByImport={
+  '2026-12-21|2026-12-22T02:13:10.285269+00:00':{"上海全司":[1227,139,99,123,80,109,27,15],"花木大区":[203,17,13,27,11,26,4,2],"陆家嘴大区":[493,46,38,47,31,43,8,6],"徐汇大区":[181,18,10,9,6,8,3,1],"滨江古北大区":[76,11,9,8,9,7,5,3],"黄浦大区":[274,47,29,32,23,25,7,3],"仁恒河滨城店":[54,3,4,8,4,7,1,1],"碧云店":[33,5,6,6,5,6,3,1],"御翠园店":[52,4,2,5,1,5,0,0],"浦东别墅旗舰店":[64,5,1,8,1,8,0,0],"星河湾店":[130,6,10,10,8,10,1,1],"陆家嘴金融中心店":[78,3,4,11,4,10,3,2],"陆家嘴旗舰店":[96,9,8,11,8,11,2,2],"陆家嘴滨江店":[100,13,7,6,3,5,0,0],"顶级豪宅部":[89,15,9,9,8,7,2,1],"嘉御庭公馆店":[40,1,3,2,2,2,2,0],"尚海湾店":[67,8,2,4,2,3,1,1],"徐汇滨江店":[74,9,5,3,2,3,0,0],"融创滨江壹号院店":[53,9,8,3,8,2,2,0],"长宁古北店":[23,2,1,5,1,5,3,3],"黄浦滨江店":[78,15,12,5,8,1,1,0],"新天地一店":[59,10,5,10,4,10,1,1],"新天地二店":[60,6,6,8,5,7,2,0],"复兴香园店":[77,16,6,9,6,7,3,2]},
   '2026-12-18|2026-12-19T01:00:16.073562+00:00':{'上海全司':[1234,123,102,118,85,105,28]},
   '2026-12-13|2026-12-14T00:58:07.192937+00:00':{"上海全司":[1267,99,107,81,91,71,24],"花木大区":[203,13,14,13,13,12,4],"仁恒河滨城店":[54,2,4,3,4,2,1],"碧云店":[33,4,7,4,6,4,3],"御翠园店":[52,3,2,3,2,3,0],"浦东别墅旗舰店":[64,4,1,3,1,3,0],"陆家嘴大区":[508,33,41,26,35,23,5],"星河湾店":[133,6,10,6,8,6,1],"陆家嘴金融中心店":[80,3,4,3,4,2,2],"陆家嘴旗舰店":[99,6,9,4,9,4,0],"陆家嘴滨江店":[103,9,8,6,4,5,0],"顶级豪宅部":[93,9,10,7,10,6,2],"徐汇大区":[189,13,10,8,6,7,2],"嘉御庭公馆店":[40,1,3,2,2,2,2],"尚海湾店":[70,5,2,3,2,2,0],"徐汇滨江店":[79,7,5,3,2,3,0],"滨江古北大区":[76,7,9,7,9,7,5],"融创滨江壹号院店":[53,6,8,2,8,2,2],"长宁古北店":[23,1,1,5,1,5,3],"黄浦大区":[291,33,33,27,28,22,8],"黄浦滨江店":[86,11,14,6,11,3,2],"新天地一店":[62,7,5,9,4,9,1],"新天地二店":[58,4,7,4,6,4,3],"复兴香园店":[85,11,7,8,7,6,2]},
   '2026-12-15|2026-12-16T01:59:29.76682+00:00':{"上海全司":[1264,112,107,96,91,85,27],"花木大区":[203,15,14,15,13,14,4],"仁恒河滨城店":[55,2,4,4,4,3,1],"碧云店":[34,5,7,5,6,5,3],"御翠园店":[51,3,2,3,2,3,0],"浦东别墅旗舰店":[63,5,1,3,1,3,0],"陆家嘴大区":[507,38,41,33,35,30,8],"星河湾店":[134,6,10,8,8,8,1],"陆家嘴金融中心店":[81,3,4,7,4,6,3],"陆家嘴旗舰店":[99,7,9,5,9,5,2],"陆家嘴滨江店":[103,11,8,6,4,5,0],"顶级豪宅部":[90,11,10,7,10,6,2],"徐汇大区":[185,15,10,8,6,7,2],"嘉御庭公馆店":[40,1,3,2,2,2,2],"尚海湾店":[67,5,2,3,2,2,0],"徐汇滨江店":[78,9,5,3,2,3,0],"滨江古北大区":[76,9,9,8,9,7,5],"融创滨江壹号院店":[53,8,8,3,8,2,2],"长宁古北店":[23,1,1,5,1,5,3],"黄浦大区":[293,35,33,32,28,27,8],"黄浦滨江店":[85,11,14,6,11,3,2],"新天地一店":[64,7,5,11,4,11,1],"新天地二店":[61,5,7,7,6,7,3],"复兴香园店":[83,12,7,8,7,6,2]}
@@ -54,9 +55,10 @@
   const items=d.items||[], allPlans=[...(opt.plans||[]),...(d.companyWeekPlans||[]),...items].filter(r=>r.payload?.recordType==='company-week-plan'&&r.payload.periodStart===weekStart&&r.payload.periodEnd===weekEnd).sort((x,y)=>(Date.parse(y.updated_at)||0)-(Date.parse(x.updated_at)||0));
   // A public copy may omit status. It must never confirm itself or supersede an explicit draft.
   const latest=allPlans[0], frozen=root.WBDec14?.plan?.payload;
-  // Only the company target was confirmed for Christmas week. Never apportion it here.
+  // A saved plan, even a draft or conflicting revision, takes precedence over the publication split.
   const holiday=weekStart==='2026-12-21'&&weekEnd==='2026-12-27';
-  const companyOnly=holiday&&!latest;
+  const fixed=holiday&&!latest?root.WBDec21?.publicationTargets?.():null;
+  const companyOnly=holiday&&!latest&&!fixed;
   const sameVersion=allPlans.filter(r=>r.updated_at===latest.updated_at);
   const marked=sameVersion.filter(r=>Object.hasOwn(r.payload,'status'));
   const saved=marked[0]?.payload;
@@ -65,7 +67,7 @@
   const plan=cand?.status==='confirmed'&&Number.isSafeInteger(cand.target)&&cand.target>=0&&
    marked.every(r=>r.payload.status==='confirmed')&&sameVersion.every(({payload:p})=>
     p.target===cand.target&&(!p.sourceAsOf||p.sourceAsOf===cand.sourceAsOf)&&
-    (!p.sourceVersion||p.sourceVersion===cand.sourceVersion))?cand:null;
+    (!p.sourceVersion||p.sourceVersion===cand.sourceVersion))?cand:fixed;
   const alloc=opt.allocation||items.find(r=>r.key===month+'|goals|@@company|allocation-v1')?.payload||(month==='2026-12'?root.WBDecemberTargets:null);
   const goals=opt.goals||items.find(r=>r.key===month+'|goals|@@company|monthly')?.payload||{};
   const months=new Map((alloc?.stores||[]).map(s=>[s.store,s])),weeks=new Map((plan?.allocation?.stores||[]).map(s=>[s.store,s]));
@@ -104,8 +106,8 @@
    const datesOK=hs.every(h=>listed(h)&&listed(h)<=asOf);
    const cached=!group&&closedByImport[asOf+'|'+src.created_at]?.[label];
    const fallback=cached&&cached[0]===stock&&cached[1]===achieved?cached.slice(2):null;
-   const nums=datesOK?[count(h=>bucket(h)===prevKey),count(h=>bucket(h)===month),count(h=>!met(h)&&bucket(h)===prevKey),count(h=>!met(h)&&bucket(h)===month),count(h=>!met(h)&&fresh(h)&&top(h))]:fallback;
-   [rec.nov,rec.dec,rec.nnov,rec.ndec,rec.ntop]=nums||Array(5).fill(null);
+   const nums=datesOK?[count(h=>bucket(h)===prevKey),count(h=>bucket(h)===month),count(h=>!met(h)&&bucket(h)===prevKey),count(h=>!met(h)&&bucket(h)===month),count(h=>!met(h)&&fresh(h)&&top(h)),count(h=>!met(h)&&bucket(h)===month&&top(h))]:fallback;
+   [rec.nov,rec.dec,rec.nnov,rec.ndec,rec.ntop,rec.monthTopUnmet=null]=nums||Array(6).fill(null);
    rec.old=nums?unseen-rec.ntop:null;rec.opps=nums?rec.old+rec.nnov+rec.ndec:null;
    const ids=new Set(hs.map(id)), filtered=events.filter(e=>ids.has(id(e))&&dt(e['面见时间']));
    const priorEvents=filtered.filter(e=>dt(e['面见时间'])>priorBase&&dt(e['面见时间'])<=base);
@@ -143,10 +145,10 @@
   const Q=root.WBQuality, q=opt.private&&Q?Q.summary(Q.records(houses,events,items,month,asOf)):pubQ;
   const quality=q?.total===m.met&&q.counts?q.counts:null;
   const raw=String(plan?.strategyText||''),focus=opt.focus||plan?.dailyFocus||(/新挂牌|新出房/.test(raw)?'双TOP与新挂牌':/出售动机|价格预期|面见质量/.test(raw)?'双TOP与面见质量':/城市报告/.test(raw)?'双TOP与城市报告':'门店TOP与户型TOP');
-  const model={scope,name,region,asOf,month,weekStart,weekEnd,curMonth,prevMonth,phase,previousAsOf,baselineOnly,focus,planConfirmed:!!plan,stale:today>plus(asOf,1),m,regions,stores,groups,staff,items:details,quality,feedback:quality?q.feedback:null,harvest:quality?q.total-q.counts.U:null,assigned,reportAsOf:report?.date||'',hasListing:m.nov!=null};
+  const model={scope,name,region,asOf,month,weekStart,weekEnd,curMonth,prevMonth,phase,previousAsOf,baselineOnly,focus,planConfirmed:!!plan&&!fixed,publicationSplit:!!fixed,stale:today>plus(asOf,1),m,regions,stores,groups,staff,items:details,quality,feedback:quality?q.feedback:null,harvest:quality?q.total-q.counts.U:null,assigned,reportAsOf:report?.date||'',hasListing:m.nov!=null};
   model.companyOnly=companyOnly;
   model.holiday=holiday;
-  if(holiday&&!opt.focus&&!plan?.dailyFocus)model.focus='12月25日圣诞重点周 · 双TOP与新挂牌';
+  if(holiday&&!opt.focus&&!plan?.dailyFocus)model.focus='抓新挂牌、抓TOP房';
   if(baselineOnly&&asOf>=plus(weekStart,-7)){
    // The current week's cards keep their own target and a pending result.
    // Reuse the previous period's plan and baseline for all three table columns.
