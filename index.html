@@ -232,7 +232,8 @@
 <script src="operations/dec14-review.js?v=20261214-03"></script>
 <script src="operations/week-progress-dec14.js?v=20261214-01"></script>
 <script src="operations/dec21-review.js?v=20261222-week-split-01"></script>
-<script src="operations/weekly-review.js?v=20261221-review-01"></script>
+<script src="operations/dec28-review.js?v=20261228-review-01"></script>
+<script src="operations/weekly-review.js?v=20261228-review-01"></script>
 <script src="operations/review-ai.js?v=20261214-edition-04"></script>
 <script src="operations/daily-copy.js?v=20261222-week-split-01"></script>
 <script src="operations/daily-model.js?v=20261222-week-split-01"></script>
@@ -240,7 +241,7 @@
 <script src="operations/daily-extra.js?v=20261222-week-split-01"></script>
 <script src="operations/daily-ai.js?v=20261214-edition-04"></script>
 <script src="operations/daily-bundle.js?v=20261217-feedback-01"></script>
-<script src="operations/ui.js?v=20261222-week-split-01"></script>
+<script src="operations/ui.js?v=20261228-review-01"></script>
 <script>
 'use strict';
 let progressImageUrl = '';
@@ -697,7 +698,7 @@ function updateUrl(view, preserveCandidates = false) {
   const planWeek = /^[1-4]$/.test(requestedWeek) ? requestedWeek : legacyWeek ? String(Math.min(4, Number(legacyWeek[1]))) : '';
   const planChapter = preserveCandidates && url.hash.startsWith('#dec-') ? (legacyWeek ? '#dec-weeks' : url.hash) : '';
   const novemberPlanChapter = url.hash;
-  const dec21Chapter = preserveCandidates && currentMode === 'review' && reviewWeek === '2026-12-21' &&
+  const dec21Chapter = preserveCandidates && currentMode === 'review' && ['2026-12-21','2026-12-28'].includes(reviewWeek) &&
     /^#review-(progress|gifts|quality|highlights|regional|company-week-plan)$/.test(url.hash) ? url.hash : '';
   const reviewChapter = preserveCandidates && /^#nov-review-[1-5]$/.test(url.hash) ? url.hash : '';
   url.search = ''; url.hash = '';
