@@ -23,7 +23,7 @@
  function toolbar(){
   const old=historical(),latest=current14();
   const choices=[[root.WBDec28?.id,'12月21日—27日 · 本期复盘'],[root.WBDec21?.id,'12月14日—20日 · 第三周复盘'],[root.WBDec14?.id,'12月7日—13日 · 第二周复盘'],[C.id,'12月1日—6日 · 首周复盘'],[B.id,'12月1日—6日 · 更新前版本']];
-  return '<div class="weekly-review-toolbar"><label for="review-week-filter">复盘周期<select id="review-week-filter">'+choices.filter(([id])=>id).map(([id,label])=>'<option value="'+id+'" '+(id===selected()?'selected':'')+'>'+label+'</option>').join('')+'</select></label><div><span class="weekly-review-badge">'+(current28()?'12月第四周':current21()?'12月第三周':latest?'12月第二周':old?'历史版本':'12月首周')+'</span><p>'+(current28()?'年末冲刺 · 12月28日—31日':current21()?'本周执行 · 12月21日—27日':latest?'执行周期 · 12月14日—20日':old?'复盘周期 · 12月1日—6日':'执行周期 · 12月7日—13日')+'</p></div></div><p class="weekly-review-source"><a href="?month=2026-11&tab=review">查看11月月度复盘</a></p>';
+  return '<div class="weekly-review-toolbar"><label for="review-week-filter">复盘周期<select id="review-week-filter">'+choices.filter(([id])=>id).map(([id,label])=>'<option value="'+id+'" '+(id===selected()?'selected':'')+'>'+label+'</option>').join('')+'</select></label><div><span class="weekly-review-badge">'+(current28()?'12月第四周':current21()?'12月第三周':latest?'12月第二周':old?'历史版本':'12月首周')+'</span><p>'+(current28()?'年末冲刺 · 12月29日—31日':current21()?'本周执行 · 12月21日—27日':latest?'执行周期 · 12月14日—20日':old?'复盘周期 · 12月1日—6日':'执行周期 · 12月7日—13日')+'</p></div></div><p class="weekly-review-source"><a href="?month=2026-11&tab=review">查看11月月度复盘</a></p>';
  }
  function content(view){
   if(!current14())return C;
